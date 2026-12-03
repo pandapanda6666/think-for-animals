@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://pandapanda6666.github.io/think-for-animals/sitemap.xml
+Sitemap: https://think-for-animals.vercel.app/sitemap.xml
