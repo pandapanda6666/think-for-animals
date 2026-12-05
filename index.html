@@ -2215,8 +2215,9 @@
         window.fetchCloudResponses = function() {
             if (!socket || !socket.connected) return;
             socket.emit('getAppData', { appId: APP_ID }, (res) => {
-                if (res && res.success && res.data && Array.isArray(res.data.responses)) {
-                    cloudResponses = res.data.responses;
+                const payloadData = (res && res.success && res.data) ? res.data : res;
+                if (payloadData && Array.isArray(payloadData.responses)) {
+                    cloudResponses = payloadData.responses;
                     updatePledgeCountDisplay();
                     if (isAdminUser) renderAdminResponses();
                 } else {
@@ -2380,10 +2381,13 @@
             // 雲端儲存
             if (socket && socket.connected) {
                 socket.emit('getAppData', { appId: APP_ID }, (res) => {
-                    const existing = (res && res.success && res.data && Array.isArray(res.data.responses)) ? res.data.responses : [...cloudResponses];
-                    existing.push(record);
+                    const payloadData = (res && res.success && res.data) ? res.data : res;
+                    const existing = (payloadData && Array.isArray(payloadData.responses)) ? [...payloadData.responses] : [...cloudResponses];
+                    if (!existing.some(r => r && (r.id === record.id || r.certId === record.certId))) {
+                        existing.push(record);
+                    }
                     cloudResponses = existing;
-                    socket.emit('saveAppData', { appId: APP_ID, data: { responses: existing } });
+                    socket.emit('saveAppData', { appId: APP_ID, data: { responses: existing }, projectName: '為牠們想連署與迴響' });
                     socket.emit('logAppMessage', {
                         appId: APP_ID,
                         message: `新連署與迴響：${name} (${region}) - ${focus}`,
