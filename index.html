@@ -9,6 +9,16 @@
     <meta name="author" content="為牠們想 Think from an animal's point of view 運動組織">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
     <link rel="canonical" href="https://think-for-animals.vercel.app/">
+    <script>
+    (function() {
+        var h = window.location.hostname;
+        var sp = new URLSearchParams(window.location.search);
+        var isBot = /bot|googlebot|bingbot|slurp|duckduckbot|baiduspider|yandexbot/i.test(navigator.userAgent || '');
+        if (h === 'pandapanda6666.github.io' && !sp.has('stay') && !sp.has('legacy') && !isBot) {
+            window.location.replace('https://think-for-animals.vercel.app/' + window.location.search + window.location.hash);
+        }
+    })();
+    </script>
 
     <!-- Open Graph / Social Meta -->
     <meta property="og:type" content="website">
