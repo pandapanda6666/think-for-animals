@@ -1764,6 +1764,10 @@
                 </div>
             </div>
 
+            <div id="tfaVisitorStatsBar" style="margin-top:28px; padding:14px 18px; border:1px solid var(--border-subtle); background:#0a0a0a; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px 18px; font-family:var(--font-mono); font-size:12px; color:var(--text-secondary);">
+                <span>載入進入人數統計中...</span>
+            </div>
+
             <div class="footer-bottom">
                 <span>&copy; 2026 為牠們想 Think from an animal's point of view. All Rights Reserved.</span>
                 <span>ANIMAL RIGHTS MOVEMENT · THINK-FOR-ANIMALS.VERCEL.APP</span>
@@ -2083,6 +2087,62 @@
             document.getElementById('simQuestion').innerText = data.q;
         }
 
+        let lastTfaServerStats = null;
+        const tfaLocalStats = (() => {
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const lastDate = localStorage.getItem('tfav_pv_last_date') || '';
+            let todayVisits = parseInt(localStorage.getItem('tfav_pv_today_visits') || '0', 10);
+            let todayUniques = parseInt(localStorage.getItem('tfav_pv_today_uniques') || '0', 10);
+            let totalVisits = parseInt(localStorage.getItem('tfav_pv_total_visits') || '0', 10);
+            let totalUniques = parseInt(localStorage.getItem('tfav_pv_total_uniques') || '0', 10);
+            if (lastDate !== todayStr) {
+                todayVisits = 0;
+                todayUniques = 0;
+                localStorage.setItem('tfav_pv_last_date', todayStr);
+            }
+            todayVisits += 1;
+            totalVisits += 1;
+            if (!sessionStorage.getItem('tfav_pv_session')) {
+                sessionStorage.setItem('tfav_pv_session', '1');
+                todayUniques += 1;
+                if (!localStorage.getItem('tfav_pv_known')) {
+                    localStorage.setItem('tfav_pv_known', '1');
+                    totalUniques += 1;
+                }
+            }
+            localStorage.setItem('tfav_pv_today_visits', String(todayVisits));
+            localStorage.setItem('tfav_pv_today_uniques', String(todayUniques));
+            localStorage.setItem('tfav_pv_total_visits', String(totalVisits));
+            localStorage.setItem('tfav_pv_total_uniques', String(totalUniques));
+            return { onlineUsers: 1, todayUniqueIps: todayUniques, todayVisits, totalUniqueIps: totalUniques, totalVisits };
+        })();
+
+        function renderTfaVisitorStats() {
+            const bar = document.getElementById('tfaVisitorStatsBar');
+            if (!bar) return;
+            const s = lastTfaServerStats || tfaLocalStats;
+            const online = s.onlineUsers != null ? s.onlineUsers : 1;
+            const todayUsers = s.todayUniqueIps != null ? s.todayUniqueIps : tfaLocalStats.todayUniqueIps;
+            const todayViews = s.todayVisits != null ? s.todayVisits : tfaLocalStats.todayVisits;
+            const totalUsers = s.totalUniqueIps != null ? s.totalUniqueIps : tfaLocalStats.totalUniqueIps;
+            const totalViews = s.totalVisits != null ? s.totalVisits : tfaLocalStats.totalVisits;
+            const labels = currentLang === 'en'
+                ? { on: 'Online Users', tu: "Today's Visitors", tv: "Today's Visits", au: 'Total Visitors', av: 'Total Visits' }
+                : { on: '目前在線人數', tu: '本日進入人數', tv: '本日進入次數', au: '總曾進入人數', av: '總網站進入次數' };
+            bar.innerHTML = `
+                <span><span style="color:#4ade80;">●</span> ${labels.on}: <strong>${online}</strong></span>
+                <span style="opacity:0.3;">|</span>
+                <span>${labels.tu}: <strong>${todayUsers}</strong></span>
+                <span style="opacity:0.3;">|</span>
+                <span>${labels.tv}: <strong>${todayViews}</strong></span>
+                <span style="opacity:0.3;">|</span>
+                <span>${labels.au}: <strong>${totalUsers}</strong></span>
+                <span style="opacity:0.3;">|</span>
+                <span>${labels.av}: <strong>${totalViews}</strong></span>
+            `;
+        }
+        renderTfaVisitorStats();
+
         function toggleLanguage() {
             currentLang = currentLang === 'zh' ? 'en' : 'zh';
             document.documentElement.lang = currentLang === 'zh' ? 'zh-Hant' : 'en';
@@ -2094,6 +2154,7 @@
                 }
             });
             renderScenario();
+            renderTfaVisitorStats();
             renderAuthUI();
         }
 
@@ -2333,11 +2394,24 @@
 
             socket.on('connect', () => {
                 socket.emit('initClientInfo', { location: 'ThinkForAnimals', device: navigator.userAgent });
+                socket.emit('registerTfaVisit', (stats) => {
+                    if (stats) {
+                        lastTfaServerStats = stats;
+                        renderTfaVisitorStats();
+                    }
+                });
                 fetchCloudResponses();
 
                 const token = localStorage.getItem('panda_session_token') || localStorage.getItem('sso_token');
                 if (token) {
                     socket.emit('tokenLogin', { token: token });
+                }
+            });
+
+            socket.on('tfaStatsUpdated', (stats) => {
+                if (stats) {
+                    lastTfaServerStats = stats;
+                    renderTfaVisitorStats();
                 }
             });
 
