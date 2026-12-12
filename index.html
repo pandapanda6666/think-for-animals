@@ -114,6 +114,8 @@
             scroll-behavior: smooth;
             background-color: var(--bg-primary);
             color: var(--text-primary);
+            overflow-x: hidden;
+            max-width: 100%;
         }
 
         body {
@@ -124,6 +126,7 @@
             line-height: 1.7;
             -webkit-font-smoothing: antialiased;
             overflow-x: hidden;
+            max-width: 100%;
         }
 
         a {
@@ -185,15 +188,18 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            height: 74px;
-            gap: 16px;
+            min-height: 74px;
+            padding: 8px 0;
+            gap: 12px;
+            min-width: 0;
         }
 
         .brand-link {
             display: flex;
             align-items: center;
             gap: 12px;
-            flex-shrink: 0;
+            flex-shrink: 1;
+            min-width: 0;
         }
 
         .brand-logo {
@@ -233,12 +239,15 @@
         nav.main-nav {
             display: flex;
             align-items: center;
-            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px 16px;
+            min-width: 0;
         }
         nav.main-nav a {
             font-size: 13px;
             font-weight: 500;
-            letter-spacing: 0.04em;
+            letter-spacing: 0.03em;
             color: var(--text-secondary);
             transition: color 0.2s ease;
             white-space: nowrap;
@@ -250,8 +259,13 @@
         .header-actions {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             flex-shrink: 0;
+        }
+        .header-actions .btn-primary,
+        .header-actions .btn-lang,
+        .header-actions .sso-login-btn {
+            white-space: nowrap;
         }
 
         .btn-lang {
@@ -1080,13 +1094,16 @@
             }
         }
 
-        @media (max-width: 900px) {
+        @media (max-width: 1140px) {
             nav.main-nav {
                 display: none;
             }
             .mobile-menu-btn {
                 display: inline-flex;
             }
+        }
+
+        @media (max-width: 900px) {
             .pillars-grid,
             .perspective-compare {
                 grid-template-columns: 1fr;
@@ -1239,16 +1256,16 @@
                     </div>
                 </div>
                 <div style="max-width:780px; border-left:2px solid rgba(255,255,255,0.28); padding:10px 0 10px 28px; display:flex; flex-direction:column; gap:14px; font-size:16.5px; line-height:1.9; color:#e5e5e5; letter-spacing:0.02em;">
-                    <p style="margin:0; font-weight:700; color:#ffffff; font-size:18px;">那是一個愚笨卻強大的物種</p>
-                    <p style="margin:0;">牠們明明這麼瘦弱 卻可以把我們打得千瘡百孔</p>
-                    <p style="margin:0;">牠們聽不懂我們說的話 牠們甚至還摸我們的頭 以為我們聽從牠們的命令</p>
-                    <p style="margin:0;">牠們明明細心照顧我們 但最後牠們總會把我們送去結束生命</p>
-                    <p style="margin:0;">牠們天天做一些愚蠢的事 例如讓我們無法離開這個地方 或者是在一旁跳來跳去 甚至還用鏈條拉著我們 逼迫我們做一些牠們喜歡的、愚蠢的事情</p>
-                    <p style="margin:0;">我們這麼自由 但最後還是會被牠們所禁錮</p>
-                    <p style="margin:0;">牠們把我們殺掉</p>
-                    <p style="margin:0;">做一些讓我們失去尊嚴的事 把我們開膛剖肚</p>
-                    <p style="margin:0;">牠們違反牠們的規則 把我們帶離家園 最後又把我們殺掉</p>
-                    <p style="margin:8px 0 0 0; font-weight:700; color:#ffffff; font-size:19px; letter-spacing:0.06em;">那是怎樣的物種呢</p>
+                    <p data-i18n="mono1" style="margin:0; font-weight:700; color:#ffffff; font-size:18px;">那是一個愚笨卻強大的物種</p>
+                    <p data-i18n="mono2" style="margin:0;">牠們明明這麼瘦弱 卻可以把我們打得千瘡百孔</p>
+                    <p data-i18n="mono3" style="margin:0;">牠們聽不懂我們說的話 牠們甚至還摸我們的頭 以為我們聽從牠們的命令</p>
+                    <p data-i18n="mono4" style="margin:0;">牠們明明細心照顧我們 但最後牠們總會把我們送去結束生命</p>
+                    <p data-i18n="mono5" style="margin:0;">牠們天天做一些愚蠢的事 例如讓我們無法離開這個地方 或者是在一旁跳來跳去 甚至還用鏈條拉著我們 逼迫我們做一些牠們喜歡的、愚蠢的事情</p>
+                    <p data-i18n="mono6" style="margin:0;">我們這麼自由 但最後還是會被牠們所禁錮</p>
+                    <p data-i18n="mono7" style="margin:0;">牠們把我們殺掉</p>
+                    <p data-i18n="mono8" style="margin:0;">做一些讓我們失去尊嚴的事 把我們開膛剖肚</p>
+                    <p data-i18n="mono9" style="margin:0;">牠們違反牠們的規則 把我們帶離家園 最後又把我們殺掉</p>
+                    <p data-i18n="mono10" style="margin:8px 0 0 0; font-weight:700; color:#ffffff; font-size:19px; letter-spacing:0.06em;">那是怎樣的物種呢</p>
                 </div>
             </div>
         </section>
@@ -1601,24 +1618,24 @@
                         <form id="pledgeForm" onsubmit="submitPledge(event)">
                             <div class="form-group">
                                 <label for="pledgeName" data-i18n="fName">署名名稱 / 暱稱 (NAME OR ALIAS)</label>
-                                <input type="text" id="pledgeName" class="form-control" required placeholder="請輸入您的名稱（登入帳號將自動帶入）">
+                                <input type="text" id="pledgeName" class="form-control" required placeholder="請輸入您的名稱（登入帳號將自動帶入）" data-i18n-placeholder="phName">
                             </div>
                             <div class="form-group">
                                 <label for="pledgeRegion" data-i18n="fRegion">所在城市或地區 (CITY / REGION)</label>
-                                <input type="text" id="pledgeRegion" class="form-control" required placeholder="例如：臺北、東京、倫敦">
+                                <input type="text" id="pledgeRegion" class="form-control" required placeholder="例如：臺北、東京、倫敦" data-i18n-placeholder="phRegion">
                             </div>
                             <div class="form-group">
                                 <label for="pledgeFocus" data-i18n="fFocus">最認同的權利主張 (FOCUS AREA)</label>
                                 <select id="pledgeFocus" class="form-control">
-                                    <option value="拒絕飼養與反對所有權">拒絕飼養與反對所有權</option>
-                                    <option value="捍衛自由權與生育自主權">捍衛自由權與生育自主權</option>
-                                    <option value="反對非捕食用途的獵殺">反對非捕食用途的獵殺</option>
-                                    <option value="動物權利哲學教育（非動物福利）">動物權利哲學教育（非動物福利）</option>
+                                    <option value="拒絕飼養與反對所有權" data-i18n="optFocus1">拒絕飼養與反對所有權</option>
+                                    <option value="捍衛自由權與生育自主權" data-i18n="optFocus2">捍衛自由權與生育自主權</option>
+                                    <option value="反對非捕食用途的獵殺" data-i18n="optFocus3">反對非捕食用途的獵殺</option>
+                                    <option value="動物權利哲學教育（非動物福利）" data-i18n="optFocus4">動物權利哲學教育（非動物福利）</option>
                                 </select>
                             </div>
                             <div class="form-group">
                                 <label for="pledgeMessage" data-i18n="fMessage">給本運動的迴響與觀點 (RESPONSE / STATEMENT)</label>
-                                <textarea id="pledgeMessage" class="form-control" placeholder="分享您對於動物權利、拒絕飼養或動物視角的想法與建議（管理員帳號可於後臺檢視所有迴響）"></textarea>
+                                <textarea id="pledgeMessage" class="form-control" placeholder="分享您對於動物權利、拒絕飼養或動物視角的想法與建議（管理員帳號可於後臺檢視所有迴響）" data-i18n-placeholder="phMessage"></textarea>
                             </div>
                             <button type="submit" id="pledgeSubmitBtn" class="btn-primary" style="width:100%; justify-content:center; padding: 13px;" data-i18n="fSubmit">
                                 提交連署與迴響
@@ -1643,10 +1660,10 @@
             <div class="container">
                 <div class="section-header">
                     <div>
-                        <span class="section-index">[管理員專用] · 雲端迴響檢視中心</span>
-                        <h2 class="section-title">管理員迴響檢視中心</h2>
+                        <span class="section-index" data-i18n="adminSecTag">[管理員專用] · 雲端迴響檢視中心</span>
+                        <h2 class="section-title" data-i18n="adminSecTitle">管理員迴響檢視中心</h2>
                     </div>
-                    <p class="section-subtitle">
+                    <p class="section-subtitle" data-i18n="adminSecSub">
                         已驗證管理員身分。此區塊僅對管理員帳號顯示，可即時檢視、篩選並匯出所有公眾連署與迴響紀錄。
                     </p>
                 </div>
@@ -1654,12 +1671,12 @@
                 <div class="admin-toolbar">
                     <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
                         <span class="lens-badge animal" style="margin:0;">ADMIN VERIFIED</span>
-                        <span style="font-family:var(--font-mono); font-size:13px;">雲端迴響總數：<strong id="adminTotalCount">0</strong></span>
+                        <span style="font-family:var(--font-mono); font-size:13px;"><span data-i18n="adminTotalLabel">雲端迴響總數：</span><strong id="adminTotalCount">0</strong></span>
                     </div>
                     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                        <input type="text" id="adminSearchInput" class="form-control" style="width:220px; padding:8px 12px; font-size:12.5px;" placeholder="搜尋名稱、地區或迴響..." oninput="renderAdminResponses()">
-                        <button type="button" class="btn-outline" style="padding:8px 14px; font-size:12px;" onclick="fetchCloudResponses()">重新整理</button>
-                        <button type="button" class="btn-primary" style="padding:8px 14px; font-size:12px;" onclick="exportResponsesJson()">匯出 JSON</button>
+                        <input type="text" id="adminSearchInput" class="form-control" style="width:220px; padding:8px 12px; font-size:12.5px;" placeholder="搜尋名稱、地區或迴響..." data-i18n-placeholder="phAdminSearch" oninput="renderAdminResponses()">
+                        <button type="button" class="btn-outline" style="padding:8px 14px; font-size:12px;" onclick="fetchCloudResponses()" data-i18n="adminRefreshBtn">重新整理</button>
+                        <button type="button" class="btn-primary" style="padding:8px 14px; font-size:12px;" onclick="exportResponsesJson()" data-i18n="adminExportBtn">匯出 JSON</button>
                     </div>
                 </div>
 
@@ -1756,11 +1773,11 @@
                 <div class="footer-col">
                     <h4 data-i18n="fCol3">關聯生態與友站</h4>
                     <ul>
-                        <li><a href="https://world-with-love.vercel.app/" target="_blank" rel="noopener">世界有愛（人類輔導與動保資源）</a></li>
-                        <li><a href="https://pandapandaai.vercel.app/" target="_blank" rel="noopener">PandaPanda 官方總站</a></li>
-                        <li><a href="https://github.com/pandapanda6666/think-for-animals" target="_blank" rel="noopener">GitHub 原始碼庫</a></li>
-                        <li><a href="./sitemap.xml">網站地圖 XML</a></li>
-                        <li><a href="./robots.txt">搜尋引擎爬蟲規範</a></li>
+                        <li><a href="https://world-with-love.vercel.app/" target="_blank" rel="noopener" class="cross-site-link" data-i18n="fLinkWwl">世界有愛（人類輔導與動保資源）</a></li>
+                        <li><a href="https://pandapandaai.vercel.app/" target="_blank" rel="noopener" class="cross-site-link" data-i18n="fLinkPanda">PandaPanda 官方總站</a></li>
+                        <li><a href="https://github.com/pandapanda6666/think-for-animals" target="_blank" rel="noopener" data-i18n="fLinkGithub">GitHub 原始碼庫</a></li>
+                        <li><a href="./sitemap.xml" data-i18n="fLinkSitemap">網站地圖 XML</a></li>
+                        <li><a href="./robots.txt" data-i18n="fLinkRobots">搜尋引擎爬蟲規範</a></li>
                     </ul>
                 </div>
             </div>
@@ -1914,7 +1931,36 @@
                 a2: "自然界中的野生捕食者是為了維繫生態與生存本能而捕食；但人類社會中的戰利品狩獵、皮草取皮、娛樂射擊、工程清除撲殺與工業化養殖宰殺，並非自然生態捕食，而是單方面對動物生命權的剝奪。我們反對所有非捕食用途的獵殺與死亡製造。",
                 q3: "為什麼官網提供帳號登入？管理員可以做什麼？",
                 a3: "本網站已整合 PandaPanda 統一登入系統（SSO）。一般成員登入後可以將連署與迴響關聯至個人帳號並同步雲端；管理員帳號登入驗證後，可直接在網站內解鎖「管理員迴響檢視中心」，查閱、搜尋與匯出所有公眾提交的迴響紀錄。",
-                footerDesc: "立足哲學上的動物權利，拒絕飼養與所有權、捍衛自由權與生育權、反對非捕食用途的獵殺。"
+                footerDesc: "立足哲學上的動物權利，拒絕飼養與所有權、捍衛自由權與生育權、反對非捕食用途的獵殺。",
+                mono1: "那是一個愚笨卻強大的物種",
+                mono2: "牠們明明這麼瘦弱 卻可以把我們打得千瘡百孔",
+                mono3: "牠們聽不懂我們說的話 牠們甚至還摸我們的頭 以為我們聽從牠們的命令",
+                mono4: "牠們明明細心照顧我們 但最後牠們總會把我們送去結束生命",
+                mono5: "牠們天天做一些愚蠢的事 例如讓我們無法離開這個地方 或者是在一旁跳來跳去 甚至還用鏈條拉著我們 逼迫我們做一些牠們喜歡的、愚蠢的事情",
+                mono6: "我們這麼自由 但最後還是會被牠們所禁錮",
+                mono7: "牠們把我們殺掉",
+                mono8: "做一些讓我們失去尊嚴的事 把我們開膛剖肚",
+                mono9: "牠們違反牠們的規則 把我們帶離家園 最後又把我們殺掉",
+                mono10: "那是怎樣的物種呢",
+                phName: "請輸入您的名稱（登入帳號將自動帶入）",
+                phRegion: "例如：臺北、東京、倫敦",
+                phMessage: "分享您對於動物權利、拒絕飼養或動物視角的想法與建議（管理員帳號可於後臺檢視所有迴響）",
+                phAdminSearch: "搜尋名稱、地區或迴響...",
+                optFocus1: "拒絕飼養與反對所有權",
+                optFocus2: "捍衛自由權與生育自主權",
+                optFocus3: "反對非捕食用途的獵殺",
+                optFocus4: "動物權利哲學教育（非動物福利）",
+                adminSecTag: "[管理員專用] · 雲端迴響檢視中心",
+                adminSecTitle: "管理員迴響檢視中心",
+                adminSecSub: "已驗證管理員身分。此區塊僅對管理員帳號顯示，可即時檢視、篩選並匯出所有公眾連署與迴響紀錄。",
+                adminTotalLabel: "雲端迴響總數：",
+                adminRefreshBtn: "重新整理",
+                adminExportBtn: "匯出 JSON",
+                fLinkWwl: "世界有愛（人類輔導與動保資源）",
+                fLinkPanda: "PandaPanda 官方總站",
+                fLinkGithub: "GitHub 原始碼庫",
+                fLinkSitemap: "網站地圖 XML",
+                fLinkRobots: "搜尋引擎爬蟲規範"
             },
             en: {
                 topStripLeft: "ANIMAL RIGHTS ADVOCACY ORGANIZATION · CHARTER REF: TFAV-2026",
@@ -2044,7 +2090,36 @@
                 a2: "Natural predation sustains wild ecosystems, whereas trophy hunting, fur harvesting, culling, and industrial slaughter are non-predation killings imposed by humans on sentient rights-holders.",
                 q3: "Why is account login provided? What can admins view?",
                 a3: "With PandaPanda SSO, supporters can link responses to their cloud account, while verified Admin accounts unlock the Admin Responses Archive directly on this page to review and export all public responses.",
-                footerDesc: "Philosophical Animal Rights: rejecting keeping and ownership, defending liberty and reproductive autonomy, opposing non-predation killing."
+                footerDesc: "Philosophical Animal Rights: rejecting keeping and ownership, defending liberty and reproductive autonomy, opposing non-predation killing.",
+                mono1: "It is a foolish yet powerful species.",
+                mono2: "They are so physically frail, yet they leave us battered and bruised.",
+                mono3: "They cannot understand our words. They even pat our heads, believing we obey their commands.",
+                mono4: "They care for us so attentively, only to send us away to end our lives in the end.",
+                mono5: "Every day they do foolish things—keeping us from leaving, jumping around beside us, or pulling us with chains, forcing us to perform tricks they enjoy.",
+                mono6: "We were born so free, yet in the end we are still imprisoned by them.",
+                mono7: "They kill us.",
+                mono8: "They strip us of our dignity, cutting open our bodies.",
+                mono9: "They break their own rules, take us away from our homes, and then kill us in the end.",
+                mono10: "What kind of species is that?",
+                phName: "Enter your name or alias (auto-filled when signed in)",
+                phRegion: "e.g. Taipei, Tokyo, London",
+                phMessage: "Share your thoughts on Animal Rights, anti-ownership, or the animal perspective (Admins can inspect all responses)",
+                phAdminSearch: "Search name, region, or statement...",
+                optFocus1: "Reject Keeping & Animal Ownership",
+                optFocus2: "Defend Liberty & Reproductive Autonomy",
+                optFocus3: "Oppose Non-Predation Killing",
+                optFocus4: "Animal Rights Philosophy Education (Not Welfare)",
+                adminSecTag: "[ADMIN ONLY] · CLOUD RESPONSES ARCHIVE",
+                adminSecTitle: "Admin Responses Archive",
+                adminSecSub: "Admin identity verified. Only visible to administrators to inspect, filter, and export all public pledges and statements.",
+                adminTotalLabel: "Total Cloud Responses: ",
+                adminRefreshBtn: "Refresh",
+                adminExportBtn: "Export JSON",
+                fLinkWwl: "World with Love (Human & Animal Support)",
+                fLinkPanda: "PandaPanda Official Hub",
+                fLinkGithub: "GitHub Repository",
+                fLinkSitemap: "XML Sitemap",
+                fLinkRobots: "Robots.txt Policy"
             }
         };
 
@@ -2186,8 +2261,26 @@
         }
         renderTfaVisitorStats();
 
-        function toggleLanguage() {
-            currentLang = currentLang === 'zh' ? 'en' : 'zh';
+        function normalizeSiteLang(raw) {
+            if (!raw) return 'zh';
+            const lower = String(raw).trim().toLowerCase();
+            if (lower.startsWith('en')) return 'en';
+            return 'zh';
+        }
+
+        function syncCrossSiteLangLinks() {
+            const targetLang = currentLang === 'en' ? 'en' : 'zh-TW';
+            document.querySelectorAll('a.cross-site-link').forEach(a => {
+                try {
+                    const url = new URL(a.href);
+                    url.searchParams.set('lang', targetLang);
+                    a.href = url.toString();
+                } catch (e) {}
+            });
+        }
+
+        function applyLanguage(lang, persist = true) {
+            currentLang = normalizeSiteLang(lang);
             document.documentElement.lang = currentLang === 'zh' ? 'zh-Hant' : 'en';
             const dict = i18nData[currentLang];
             document.querySelectorAll('[data-i18n]').forEach(el => {
@@ -2196,10 +2289,44 @@
                     el.innerText = dict[key];
                 }
             });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-i18n-placeholder');
+                if (dict[key]) {
+                    el.setAttribute('placeholder', dict[key]);
+                }
+            });
+            if (persist) {
+                try {
+                    localStorage.setItem('tfav_lang', currentLang);
+                    localStorage.setItem('preferred_language', currentLang === 'en' ? 'en' : 'zh-TW');
+                } catch (e) {}
+            }
+            syncCrossSiteLangLinks();
             renderScenario();
             renderTfaVisitorStats();
-            renderAuthUI();
+            if (typeof renderAuthUI === 'function') renderAuthUI();
         }
+
+        function toggleLanguage() {
+            applyLanguage(currentLang === 'zh' ? 'en' : 'zh', true);
+        }
+
+        (function initInitialLanguage() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const paramLang = urlParams.get('lang');
+            let initial = 'zh';
+            if (paramLang) {
+                initial = normalizeSiteLang(paramLang);
+                applyLanguage(initial, true);
+            } else {
+                const stored = localStorage.getItem('preferred_language') || localStorage.getItem('tfav_lang');
+                if (stored) {
+                    applyLanguage(stored, false);
+                } else {
+                    syncCrossSiteLangLinks();
+                }
+            }
+        })();
 
         function toggleMobileMenu() {
             document.getElementById('mobileDrawer').classList.toggle('open');
