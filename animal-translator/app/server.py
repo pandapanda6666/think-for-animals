@@ -7,7 +7,7 @@ import numpy as np
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-import audio_in as A, devices, learn, nets, image_in as V, interpret as I, signals_out as S, trials as T
+import audio_in as A, devices, learn, push, nets, image_in as V, interpret as I, signals_out as S, trials as T
 
 CFG = dict(port=8791, allow_origins=[], allow_hosts=[], keep_files=False)   # keep_files:把收到的檔案和回覆留在 records/收到的檔案
 _f = Path(os.environ.get('ANIMAL_CONFIG') or A.ROOT / '伺服器設定.json')
@@ -21,6 +21,7 @@ REC = Path(os.environ.get('ANIMAL_RECORDS') or A.ROOT / 'records')
 store = T.Store(REC)
 book = learn.Learner(REC)
 dev = devices.Devices(REC)
+pusher = push.Push(REC)
 
 
 def load_key():
@@ -224,6 +225,31 @@ async def dev_report(d: dict):
     dev.report(d.get('id'), {k: v for k, v in d.items() if k != 'id'}); return dict(ok=True)
 
 
+@app.get('/api/push/key')
+def push_key(): return dict(key=pusher.pub)
+
+
+@app.post('/api/push/on')
+async def push_on(d: dict):
+    c = str(d.get('code'))
+    if c not in dev.D: raise HTTPException(404, '沒有這個裝置代碼')
+    try: s = push.check(d.get('sub') or {})
+    except Exception: raise HTTPException(400, '這個瀏覽器不支援推播')
+    dev.D[c]['push'] = s; dev.save()
+    n = await asyncio.to_thread(pusher.send, s, dict(title='通知開好了', text='之後網頁關著也收得到。'))
+    return dict(ok=n in (200, 201, 202), status=n)
+
+
+def push_all(m, code=None):
+    out = {}
+    for c, v in list(dev.D.items()):
+        if v.get('push') and code in (None, c):
+            try: out[c] = pusher.send(v['push'], m)
+            except Exception as e: out[c] = repr(e)[:80]
+            if out[c] in (404, 410): v.pop('push'); dev.save()
+    return out
+
+
 def only_here(req):
     """下指令要有存在這台電腦的金鑰;官網的代理不會轉送這個標頭,所以外面的人下不了指令"""
     if not secrets.compare_digest(req.headers.get('x-control', '').encode(), dev.key.encode()): raise HTTPException(403, '只有這台電腦能下指令')
@@ -231,7 +257,13 @@ def only_here(req):
 
 @app.get('/api/remote/list')
 async def remote_list(req: Request):
-    only_here(req); return dict(devices=[dict(code=c, online=dev.online(c), last=v['last'], sig=v['sig']) for c, v in dev.D.items()])
+    only_here(req); return dict(devices=[dict(code=c, online=dev.online(c), last=v['last'], sig=v['sig'], push=bool(v.get('push'))) for c, v in dev.D.items()])
+
+
+@app.post('/api/remote/push')
+async def remote_push(d: dict, req: Request):
+    only_here(req); m = {k: str(d.get(k) or '')[:300] for k in ('title', 'text', 'link')}
+    return dict(sent=await asyncio.to_thread(push_all, m, d.get('code')))
 
 
 @app.post('/api/remote/send')

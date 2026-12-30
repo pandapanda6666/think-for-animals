@@ -1,5 +1,6 @@
 """從這台電腦操作已允許遠端的裝置。
   py -3.12 遠端.py                         列出裝置
+  py -3.12 遠端.py 通知 標題 內容           推播到所有開啟通知的裝置
   py -3.12 遠端.py 代碼 指令 [名稱=值 …]     例如 record、stop、shot、say text=一起玩
 """
 import base64, json, os, sys, urllib.error, urllib.request
@@ -15,8 +16,10 @@ def call(p, d=None):
     except urllib.error.HTTPError as e: sys.exit(json.load(e).get('detail'))
 
 
-if len(sys.argv) < 3:
-    for d in call('/api/remote/list')['devices']: print(d['code'], '連線中' if d['online'] else '離線', d['last'], d['sig'][:90])
+if len(sys.argv) < 2:
+    for d in call('/api/remote/list')['devices']: print(d['code'], '連線中' if d['online'] else '離線', d['last'], '可推播' if d['push'] else '沒開通知', d['sig'][:90])
+elif sys.argv[1] == '通知':
+    print(call('/api/remote/push', dict(title=sys.argv[2], text=' '.join(sys.argv[3:]))))
 else:
     r = call('/api/remote/send', dict(code=sys.argv[1], do=sys.argv[2], args=dict(a.split('=', 1) for a in sys.argv[3:])))
     if r.get('shot'):
