@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),E=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.filter(x=>x!=null));return e};
-const MUTE=location.hash.includes('mute');let M,sp='cat',picks={},vf=null,vol=.35;
+const MUTE=location.hash.includes('mute');let KEEP='',M,sp='cat',picks={},vf=null,vol=.35;
 const BASE=(window.API_BASE||'').replace(/\/+$/,'');let KEY='';try{KEY=localStorage.akey||''}catch{}
 {const m=location.hash.match(/k=([\w-]+)/);if(m){KEY=m[1];try{localStorage.akey=KEY}catch{}history.replaceState(null,'',location.pathname+(MUTE?'#mute':''))}}
 let asking;const askKey=bad=>asking??=new Promise(ok=>{const d=$('#keydlg');$('#keymsg').textContent=bad?'通行碼不對，請再輸入一次。':'';d.oncancel=e=>e.preventDefault();d.showModal();$('#keyform').onsubmit=e=>{e.preventDefault();KEY=$('#key').value.trim();try{localStorage.akey=KEY}catch{}d.close();asking=null;ok()}});
@@ -70,14 +70,14 @@ async function session(s,p,trial,ui){const me=run={on:true};let b=0,a=0,played=f
 async function log(){const o=$('#results');if(!name()){o.replaceChildren(E('div',{className:'card',textContent:'先在上面填牠的名字，就會顯示牠的紀錄。'}));return}
  try{const r=await (await api('/api/results?animal='+encodeURIComponent(name()))).json();o.replaceChildren(E('div',{className:'card'},E('h2',{textContent:'這些訊號對牠有用嗎'}),...(r.trials.length?r.trials.map(t=>E('div',{className:'tip'},E('h3',{textContent:t.say}),t.text+(t.n_signal?` 平均變化：真訊號 ${t.mean_signal}，對照 ${t.mean_control}。`:'')+(t.fear?` 其中 ${t.fear} 次牠害怕或躲開。`:''))):['還沒有測試。到「文字 → 動物」按「測試有沒有用」。'])),
   E('div',{className:'card'},E('h2',{textContent:'最近的紀錄'}),r.log.length?E('table',{},...r.log.map(l=>E('tr',{},E('td',{textContent:l.when.slice(5,16).replace('T',' ')}),E('td',{textContent:l.what}),E('td',{textContent:l.note})))):'還沒有紀錄。'))}catch(e){err(o,e)}}
-async function names(){M=await (await api('/api/meta')).json();$('#names').replaceChildren(...M.animals.map(a=>E('option',{value:a[0]})))}
+async function names(){M=await (await api('/api/meta')).json();KEEP=M.keep?'測試期間，檔案和回覆會留在執行翻譯機的電腦，不會傳到別處。':'錄音只送到執行翻譯機的電腦，分析完就刪除。';if($('#keepmsg'))$('#keepmsg').textContent=KEEP;$('#names').replaceChildren(...M.animals.map(a=>E('option',{value:a[0]})))}
 function tab(t){halt();stopRec();document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.t===t;b.setAttribute('aria-selected',on);$('#t-'+b.dataset.t).hidden=!on});if(t==='log')log()}
 function mode(t){stopRec();document.querySelectorAll('#mode button').forEach(b=>{const on=b.dataset.m===t;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);$('#m-'+b.dataset.m).hidden=!on})}
 let cam;(async()=>{try{await names()}catch(e){err($('main'),e);return}
  $('#species').append(...[['auto','自動'],...Object.entries(M.species).map(([k,v])=>[k,v.name])].map(([k,n])=>{const b=E('button',{textContent:n,onclick:()=>setSp(k)});b.dataset.s=k;return b}));$('#context').append(...Object.entries(M.contexts).map(([k,v])=>E('option',{value:k,textContent:v})));
  try{$('#animal').value=localStorage.animal||''}catch{}$('#animal').onchange=()=>{try{localStorage.animal=name()}catch{}if(!$('#t-log').hidden)log()};
  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));$('#recbtns').append(...recorder($('#recmsg'),20,hear));$('#vol').value=vol*100;$('#vol').oninput=e=>{vol=e.target.value/100;if(run)au.volume=vol};document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>mode(b.dataset.m));setSp('cat');mode('listen');tab('hear');
- if(!CANREC){$('#recbtns').hidden=$('#cam').hidden=true;$('#recmsg').textContent='這個網址不是 HTTPS，瀏覽器不開放直接錄音。請先用手機錄好，再按「選擇檔案」。'}
+ if(!CANREC){$('#recbtns').hidden=$('#cam').hidden=true;$('#recmsg').textContent='這個網址不是 HTTPS，瀏覽器不開放直接錄音。請先用手機錄好，再按「選擇檔案」。'+KEEP}
  $('#afile').onchange=e=>{e.target.files[0]&&hear(e.target.files[0]);e.target.value=''};
  $('#vfile').onchange=e=>{e.target.files[0]&&pic(e.target.files[0])};
  $('#cam').onclick=async()=>{try{cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch{err($('#vout'),Error('沒辦法使用相機。請允許瀏覽器使用相機，或改選照片。'));return}$('#pic').hidden=$('#live').hidden=$('#snap').hidden=false;$('#img').hidden=$('#vid').hidden=true;$('#live').srcObject=cam};

@@ -1,5 +1,5 @@
 """非人動物翻譯機：本機伺服器。預設只聽 127.0.0.1;加 --lan 才開放同一個網路，並需要通行碼。"""
-import argparse, asyncio, hashlib, json, os, secrets, socket, sys, tempfile, threading, time, urllib.request, webbrowser
+import argparse, asyncio, contextlib, datetime, hashlib, json, os, secrets, shutil, socket, sys, tempfile, threading, time, urllib.request, webbrowser
 from pathlib import Path
 os.environ.setdefault('OMP_NUM_THREADS', '2')
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -9,12 +9,13 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 import audio_in as A, nets, image_in as V, interpret as I, signals_out as S, trials as T
 
-CFG = dict(port=8791, allow_origins=[], allow_hosts=[])
+CFG = dict(port=8791, allow_origins=[], allow_hosts=[], keep_files=False)   # keep_files:把收到的檔案和回覆留在 records/收到的檔案
 _f = Path(os.environ.get('ANIMAL_CONFIG') or A.ROOT / '伺服器設定.json')
 if _f.exists():
     CFG.update(json.loads(_f.read_text(encoding='utf-8-sig')))
 PORT = CFG['port']
-MAX_UP = 60 * 1024 * 1024
+MAX_UP = 200 * 1024 * 1024
+MAX_KEEP = 5 * 1024 ** 3                  # 保留的檔案最多 5 GB,滿了就不再存
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 REC = Path(os.environ.get('ANIMAL_RECORDS') or A.ROOT / 'records')
 store = T.Store(REC)
@@ -78,8 +79,36 @@ async def saved(f: UploadFile):
             if n > MAX_UP: break
             o.write(b)
     if n > MAX_UP:
-        os.unlink(p); raise HTTPException(413, '檔案超過 60 MB,請剪短一點')
+        os.unlink(p); raise HTTPException(413, '檔案超過 200 MB,請剪短一點')
     return p
+
+
+def keep(kind, p, name, info, reply):
+    """留下收到的檔案和回覆,方便事後檢查判斷得對不對。只存在這台電腦。"""
+    d = REC / '收到的檔案'; d.mkdir(parents=True, exist_ok=True)
+    if sum(f.stat().st_size for f in d.iterdir()) + os.path.getsize(p) > MAX_KEEP:
+        print('收到的檔案已滿 5 GB,這次不保留', flush=True); return
+    with open(p, 'rb') as f: h = hashlib.file_digest(f, 'sha256').hexdigest()[:10]
+    now = datetime.datetime.now(); old = next(iter(d.glob(f'*_{h}{Path(p).suffix}')), None)
+    if not old:
+        old = d / f'{now:%m%d_%H%M%S}_{h}{Path(p).suffix}'; shutil.copyfile(p, old)
+    with open(d / '回覆.jsonl', 'a', encoding='utf8') as o:
+        o.write(json.dumps(dict(when=now.isoformat(timespec='seconds'), kind=kind, file=old.name, original=(name or '')[:120], **info, reply=reply), ensure_ascii=False) + '\n')
+
+
+@contextlib.asynccontextmanager
+async def received(kind, file, **info):
+    """收檔 → 分析 → 記下回覆 → 刪掉暫存。失敗的也記,才查得出原因。"""
+    p = await saved(file); box = {}
+    try:
+        yield p, box
+    except HTTPException as e:
+        box['reply'] = dict(error=e.detail); raise
+    finally:
+        try:
+            if CFG['keep_files']: await asyncio.to_thread(keep, kind, p, file.filename, info, box.get('reply'))
+        except Exception as e: print('保留檔案失敗', repr(e), flush=True)
+        os.unlink(p)
 
 
 async def work(fn, *a):
@@ -107,14 +136,14 @@ def animal_name(a):
 def meta():
     d = {k: I.D[k] for k in ('species', 'contexts', 'speak', 'looks')}
     d['speak'] = [dict({k: v for k, v in s.items() if k not in ('keys', 'src')}, sources=I.cites(s['src'])) for s in d['speak']]
-    return dict(d, accuracy=I.accuracy(), limits=T.LIM, animals=sorted({(r['animal'], r['species']) for r in store.rows() if r.get('animal') and r.get('species')}))
+    return dict(d, accuracy=I.accuracy(), limits=T.LIM, keep=bool(CFG['keep_files']), animals=sorted({(r['animal'], r['species']) for r in store.rows() if r.get('animal') and r.get('species')}))
 
 
 @app.post('/api/listen')
 async def listen(file: UploadFile = File(...), species: str = Form('auto'), context: str = Form('unknown'), animal: str = Form('')):
-    need_species(species, True); p = await saved(file)
-    try: r = I.listen(await work(A.analyse, p), species, context)
-    finally: os.unlink(p)
+    need_species(species, True)
+    async with received('聽', file, species=species, context=context, animal=animal.strip()[:30]) as (p, box):
+        r = box['reply'] = I.listen(await work(A.analyse, p), species, context)
     store.add('listen', animal=animal.strip()[:30], species=r.get('species') or species, title=r['title'], confidence=r['confidence'], context=context)
     return r
 
@@ -125,20 +154,19 @@ async def look(species: str = Form(...), picks: str = Form('{}'), animal: str = 
     try: picks = json.loads(picks); assert isinstance(picks, dict)
     except Exception: raise HTTPException(400, '勾選資料有誤')
     if file is not None and file.filename:
-        p = await saved(file)
-        vid = (file.content_type or '').startswith('video') or Path(p).suffix in ('.mp4', '.mov', '.webm', '.mkv')
-        try: auto = await work(V.look_video if vid else V.look_image, p)
-        finally: os.unlink(p)
-    r = I.look(species, picks, auto)
+        async with received('看', file, species=species, picks=picks, animal=animal.strip()[:30]) as (p, box):
+            vid = (file.content_type or '').startswith('video') or Path(p).suffix in ('.mp4', '.mov', '.webm', '.mkv')
+            auto = await work(V.look_video if vid else V.look_image, p)
+            r = box['reply'] = I.look(species, picks, auto)
+    else: r = I.look(species, picks, auto)
     if r['ok']: store.add('look', animal=animal.strip()[:30], species=species, title=r['title'], picks=picks)
     return r
 
 
 @app.post('/api/see')
 async def see(file: UploadFile = File(...)):
-    p = await saved(file)
-    try: return I.seen(await work(V.see, p))
-    finally: os.unlink(p)
+    async with received('認物種', file) as (p, box):
+        r = box['reply'] = I.seen(await work(V.see, p)); return r
 
 
 def by_keyword(species, text):
