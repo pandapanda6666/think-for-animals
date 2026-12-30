@@ -1,3 +1,3 @@
-// 運算伺服器的網址。留空=和網頁同一台(本機使用時不用改)。
-// 網頁放到別處時才填,例如 'https://你的伺服器網址',結尾不要加斜線。
-window.API_BASE = '';
+// 放在官網時，經由登入伺服器連到電腦上的翻譯機;在自己電腦上開時留空=同一台。
+window.API_BASE = /\.(github\.io|vercel\.app)$/.test(location.hostname) ? 'https://tile-amber-unit.ngrok-free.dev/animal' : '';
+window.LOGIN_HUB = 'https://pandapandaai.vercel.app/login-hub/';

@@ -34,19 +34,23 @@ def see(p):
     return dict(species=top, p=s[top])
 
 
-def look_video(p, fps=5, w=160, h=120, max_s=30):
-    r = subprocess.run([ffmpeg_exe(), '-v', 'error', '-nostdin', '-i', str(p), '-an', '-t', str(max_s), '-vf',
-                        f'fps={fps},scale={w}:{h}', '-pix_fmt', 'gray', '-f', 'rawvideo', '-'],
-                       capture_output=True, creationflags=NOWIN, timeout=90)
-    v = np.frombuffer(r.stdout, np.uint8)
-    v = v[:len(v) // (w * h) * w * h].reshape(-1, h, w)
-    if len(v) < 3:
-        raise ValueError('讀不到這段影片')
-    f = np.array([cv2.GaussianBlur(q, (5, 5), 0) for q in v], np.float32)
-    d = np.abs(np.diff(f, axis=0)); mv = (d > 12).mean((1, 2))
+def look_video(p, fps=5, w=160, h=120):
+    """整部看完，不限長度；一次只放一張畫面在記憶體裡。"""
+    q = subprocess.Popen([ffmpeg_exe(), '-v', 'error', '-nostdin', '-i', str(p), '-an', '-vf', f'fps={fps},scale={w}:{h}',
+                          '-pix_fmt', 'gray', '-f', 'rawvideo', '-'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=NOWIN)
+    mv, last = [], None
+    try:
+        while len(b := q.stdout.read(w * h)) == w * h:
+            f = cv2.GaussianBlur(np.frombuffer(b, np.uint8).reshape(h, w), (5, 5), 0).astype(np.float32)
+            if last is not None: mv.append(float((np.abs(f - last) > 12).mean()))
+            last = f
+    finally:
+        q.stdout.close(); q.kill(); q.wait()
+    if len(mv) < 2: raise ValueError('讀不到這段影片')
+    mv = np.array(mv); step = max(1, len(mv) // 300)
     # 整個畫面都在變，多半是鏡頭晃動，不能當成動物的活動
     shake = float((mv > .45).mean())
     k = len(mv) // 2
-    return dict(type='video', seconds=round(len(v) / fps, 1), activity=[round(float(x), 3) for x in mv],
+    return dict(type='video', seconds=round((len(mv) + 1) / fps, 1), activity=[round(float(x), 3) for x in mv[::step]],
                 mean=round(float(mv.mean()), 3), first=round(float(mv[:k].mean()), 3), second=round(float(mv[k:].mean()), 3),
                 notes=['鏡頭晃動太大，活動量不可靠'] if shake > .3 else [])

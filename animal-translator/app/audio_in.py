@@ -30,6 +30,17 @@ def decode(path, sr=SR, max_s=60):
     return x
 
 
+def blocks(path, sr=SR, block=20):
+    """整段讀完，不限長度；每次只放 20 秒在記憶體裡。"""
+    p = subprocess.Popen([ffmpeg_exe(), '-v', 'error', '-nostdin', '-i', str(path), '-vn', '-ac', '1', '-ar', str(sr), '-f', 'f32le', '-'],
+                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=NOWIN)
+    try:
+        while b := p.stdout.read(block * sr * 4):
+            yield np.frombuffer(b[:len(b) // 4 * 4], np.float32).copy()
+    finally:
+        p.stdout.close(); p.kill(); p.wait()
+
+
 # ---------- Whisper 編碼器(只用 torch,省去 transformers 的啟動時間) ----------
 class Encoder:
     def __init__(self):
@@ -222,10 +233,16 @@ def joined(segs, max_s=5.):
 
 
 def analyse(path):
-    x = decode(path, max_s=20)
-    segs = segments(x)
-    dbfs = 20 * math.log10(float(np.sqrt((x ** 2).mean())) + 1e-9)
-    res = dict(seconds=round(len(x) / SR, 2), level_dbfs=round(dbfs, 1), clipped=float((np.abs(x) > .985).mean()) > .002, segments=[])
+    n = clip = 0; sq = 0.; found = []
+    for x in blocks(path):
+        # 每 20 秒各自找聲音，再從整段錄音留最大聲的 12 段
+        found += [(n / SR + t, s) for t, s in segments(x)]
+        found = sorted(found, key=lambda r: -float(np.sqrt((r[1] ** 2).mean())))[:12]
+        n += len(x); clip += int((np.abs(x) > .985).sum()); sq += float((x.astype(np.float64) ** 2).sum())
+    if not n: raise ValueError('檔案裡讀不到聲音')
+    segs = sorted(found, key=lambda r: r[0])
+    dbfs = 20 * math.log10(math.sqrt(sq / n) + 1e-9)
+    res = dict(seconds=round(n / SR, 2), level_dbfs=round(dbfs, 1), clipped=clip / n > .002, segments=[])
     if not segs:
         return res
     import nets

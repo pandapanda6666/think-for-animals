@@ -4,7 +4,7 @@ from pathlib import Path
 os.environ.setdefault('OMP_NUM_THREADS', '2')
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 import audio_in as A, nets, image_in as V, interpret as I, signals_out as S, trials as T
@@ -14,7 +14,7 @@ _f = Path(os.environ.get('ANIMAL_CONFIG') or A.ROOT / '伺服器設定.json')
 if _f.exists():
     CFG.update(json.loads(_f.read_text(encoding='utf-8-sig')))
 PORT = CFG['port']
-MAX_UP = 200 * 1024 * 1024
+MIN_FREE = 5 * 1024 ** 3                  # 檔案大小不設上限，只留 5 GB 給硬碟
 MAX_KEEP = 5 * 1024 ** 3                  # 保留的檔案最多 5 GB,滿了就不再存
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 REC = Path(os.environ.get('ANIMAL_RECORDS') or A.ROOT / 'records')
@@ -69,17 +69,58 @@ async def guard(req: Request, nxt):
     return r
 
 
-async def saved(f: UploadFile):
+def room():
+    if shutil.disk_usage(TMP).free < MIN_FREE: raise HTTPException(507, '電腦硬碟快滿了，先清出空間再試')
+
+
+class Part:
+    """分段上傳完成的檔案。長錄音走外面的網路時，一次傳完容易中斷。"""
+    def __init__(self, path, filename, content_type): self.path, self.filename, self.content_type = path, filename, content_type
+
+
+def part_path(i):
+    if len(i) != 32 or any(c not in '0123456789abcdef' for c in i): raise HTTPException(400, '上傳編號有誤')
+    return Path(TMP) / f'part_{i}'
+
+
+@app.post('/api/part')
+async def part(id: str = Form(...), offset: int = Form(...), file: UploadFile = File(...)):
+    room(); p = part_path(id); b = await file.read()
+    if offset == 0:
+        for q in Path(TMP).glob('part_*'):
+            if time.time() - q.stat().st_mtime > 6 * 3600: q.unlink(missing_ok=True)
+    n = p.stat().st_size if p.exists() else 0
+    if n == offset:
+        with open(p, 'ab') as o: o.write(b)
+    elif n != offset + len(b): raise HTTPException(409, '上傳中斷，請重新傳一次')      # 等於時代表這段重送過，已經存好
+    return dict(size=offset + len(b))
+
+
+def maybe(file: UploadFile | None = File(None), part: str = Form(''), fname: str = Form(''), ftype: str = Form('')):
+    if part:
+        p = part_path(part)
+        if not p.exists(): raise HTTPException(400, '檔案沒有傳完，請再傳一次')
+        return Part(p, fname[:200], ftype[:100])
+    return file if file is not None and file.filename else None
+
+
+def got(f=Depends(maybe)):
+    if f is None: raise HTTPException(400, '沒有收到檔案')
+    return f
+
+
+async def saved(f):
     ext = Path(f.filename or '').suffix.lower()[:6]
     ext = ext if ext[1:].isalnum() else '.bin'
-    fd, p = tempfile.mkstemp(suffix=ext, dir=TMP); n = 0
-    with os.fdopen(fd, 'wb') as o:
-        while b := await f.read(1 << 20):
-            n += len(b)
-            if n > MAX_UP: break
-            o.write(b)
-    if n > MAX_UP:
-        os.unlink(p); raise HTTPException(413, '檔案超過 200 MB,請剪短一點')
+    fd, p = tempfile.mkstemp(suffix=ext, dir=TMP)
+    if isinstance(f, Part):
+        os.close(fd); os.replace(f.path, p); return p
+    try:
+        with os.fdopen(fd, 'wb') as o:
+            while b := await f.read(1 << 20):
+                room(); o.write(b)
+    except HTTPException:
+        os.unlink(p); raise
     return p
 
 
@@ -140,7 +181,7 @@ def meta():
 
 
 @app.post('/api/listen')
-async def listen(file: UploadFile = File(...), species: str = Form('auto'), context: str = Form('unknown'), animal: str = Form('')):
+async def listen(file=Depends(got), species: str = Form('auto'), context: str = Form('unknown'), animal: str = Form('')):
     need_species(species, True)
     async with received('聽', file, species=species, context=context, animal=animal.strip()[:30]) as (p, box):
         r = box['reply'] = I.listen(await work(A.analyse, p), species, context)
@@ -149,7 +190,7 @@ async def listen(file: UploadFile = File(...), species: str = Form('auto'), cont
 
 
 @app.post('/api/look')
-async def look(species: str = Form(...), picks: str = Form('{}'), animal: str = Form(''), file: UploadFile | None = File(None)):
+async def look(species: str = Form(...), picks: str = Form('{}'), animal: str = Form(''), file=Depends(maybe)):
     need_species(species); auto = None
     try: picks = json.loads(picks); assert isinstance(picks, dict)
     except Exception: raise HTTPException(400, '勾選資料有誤')
@@ -164,7 +205,7 @@ async def look(species: str = Form(...), picks: str = Form('{}'), animal: str = 
 
 
 @app.post('/api/see')
-async def see(file: UploadFile = File(...)):
+async def see(file=Depends(got)):
     async with received('認物種', file) as (p, box):
         r = box['reply'] = I.seen(await work(V.see, p)); return r
 
@@ -201,7 +242,7 @@ def voice_file(a, sp): return REC / f'voice_{hashlib.sha1((sp + a).encode()).hex
 
 
 @app.post('/api/voice')
-async def voice(file: UploadFile = File(...), animal: str = Form(...), species: str = Form(...)):
+async def voice(file=Depends(got), animal: str = Form(...), species: str = Form(...)):
     a = animal_name(animal); need_species(species); p = await saved(file)
     def f():
         x = A.decode(p, S.SR, 15); k = np.flatnonzero(np.abs(x) > max(.01, np.abs(x).max() * .06))

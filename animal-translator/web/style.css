@@ -24,3 +24,4 @@ table{width:100%;border-collapse:collapse;font-size:15px}td{padding:7px 8px 7px 
 @media(max-width:480px){.who label,.who input{flex:1}nav button{flex:1;padding:8px 4px}}
 
 nav button{font-size:18px}.sub{margin-bottom:14px}.vol{margin:14px 0 0}#stop{background:var(--bad);border-color:var(--bad);color:#fff}
+body.wait>*{display:none}body.wait::before{content:'連線中⋯';color:var(--soft)}body.wait[data-w]::before{content:attr(data-w)}.closed{padding-top:18vh;text-align:center}.closed .btns{justify-content:center;margin-top:20px}

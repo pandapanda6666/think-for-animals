@@ -1,14 +1,21 @@
 const $=s=>document.querySelector(s),E=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.filter(x=>x!=null));return e};
 const MUTE=location.hash.includes('mute');let KEEP='',M,sp='cat',picks={},vf=null,vol=.35;
 const BASE=(window.API_BASE||'').replace(/\/+$/,'');let KEY='';try{KEY=localStorage.akey||''}catch{}
+// 官網版:用登入中心的帳號，只有管理員能用
+let TOK='';if(BASE){const q=new URLSearchParams(location.search),t=q.get('token');try{if(t)localStorage.panda_session_token=t;TOK=t||localStorage.panda_session_token||localStorage.sso_token||''}catch{TOK=t||''}if(t){q.delete('token');history.replaceState(null,'',location.pathname+(q.size?'?'+q:'')+location.hash)}}
+const signOut=()=>{try{delete localStorage.panda_session_token;delete localStorage.sso_token}catch{}location.reload()},signIn=()=>{location.href=window.LOGIN_HUB+'?from='+encodeURIComponent(location.origin+location.pathname)};
+const closed=()=>{document.body.classList.remove('wait');stopRec();document.body.replaceChildren(E('main',{className:'closed'},E('h1',{textContent:'還未開放所有受眾使用'}),E('div',{className:'btns'},E('button',{className:'main',textContent:TOK?'換帳號登入':'登入',onclick:signIn}),TOK&&E('button',{textContent:'登出',onclick:signOut}))))};
 {const m=location.hash.match(/k=([\w-]+)/);if(m){KEY=m[1];try{localStorage.akey=KEY}catch{}history.replaceState(null,'',location.pathname+(MUTE?'#mute':''))}}
 let asking;const askKey=bad=>asking??=new Promise(ok=>{const d=$('#keydlg');$('#keymsg').textContent=bad?'通行碼不對，請再輸入一次。':'';d.oncancel=e=>e.preventDefault();d.showModal();$('#keyform').onsubmit=e=>{e.preventDefault();KEY=$('#key').value.trim();try{localStorage.akey=KEY}catch{}d.close();asking=null;ok()}});
-const api=async(u,o={})=>{let r;for(;;){const sent=KEY;try{r=await fetch(BASE+u,{...o,headers:{...o.headers,...(KEY&&{'X-Key':KEY})}})}catch{throw Error('連不上伺服器，請確認電腦上的啟動視窗還開著。')}if(r.status!==401)break;await askKey(!!sent)}if(!r.ok){let d={};try{d=await r.json()}catch{}throw Error(typeof d.detail==='string'?d.detail:'出了點問題，請再試一次')}return r};
+const api=async(u,o={})=>{let r;for(;;){const sent=KEY;try{r=await fetch(BASE+u,{...o,headers:{...o.headers,...(KEY&&{'X-Key':KEY}),...(BASE&&{'ngrok-skip-browser-warning':'1','X-Session-Token':TOK})}})}catch{throw Error('連不上伺服器，請確認電腦上的啟動視窗還開著。')}if(BASE&&(r.status===403||r.status===503)){const d=await r.clone().json().catch(()=>({}));if(d.closed){closed();return new Promise(()=>{})}if(d.starting){if((o.tries=(o.tries||0)+1)>30)throw Error('翻譯機啟動不了，請看一下電腦');dispatchEvent(new Event('starting'));await wait(3);continue}}if(r.status!==401)break;await askKey(!!sent)}if(!r.ok){let d={};try{d=await r.json()}catch{}throw Error(typeof d.detail==='string'?d.detail:'出了點問題，請再試一次')}return r};
 const post=(u,d)=>api(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(r=>r.json());
-const form=(u,d)=>{const f=new FormData;for(const k in d)if(d[k]!=null)d[k] instanceof Blob?f.append(k,d[k],d[k].name||'rec.webm'):f.append(k,d[k]);return api(u,{method:'POST',body:f}).then(r=>r.json())};
+// 大檔案切成 4 MB 一段傳，斷線會自動重送那一段
+const CUT=4<<20,big=async(f)=>{const id=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');for(let o=0;o<f.size;o+=CUT){for(let k=0;;k++){const q=new FormData;q.append('id',id);q.append('offset',o);q.append('file',f.slice(o,o+CUT),'p');try{await api('/api/part',{method:'POST',body:q});break}catch(e){if(k>4)throw e;await wait(1+k*2)}}dispatchEvent(new CustomEvent('sent',{detail:Math.min(1,(o+CUT)/f.size)}))}return id};
+addEventListener('sent',e=>document.querySelectorAll('.busy').forEach(b=>b.textContent=e.detail<1?`上傳中 ${Math.floor(e.detail*100)}%`:'分析中⋯'));
+const form=async(u,d)=>{if(d.file instanceof Blob&&d.file.size>CUT){const F=d.file;d={...d,file:null,part:await big(F),fname:F.name||'rec.webm',ftype:F.type}}const f=new FormData;for(const k in d)if(d[k]!=null)d[k] instanceof Blob?f.append(k,d[k],d[k].name||'rec.webm'):f.append(k,d[k]);return api(u,{method:'POST',body:f}).then(r=>r.json())};
 const name=()=>$('#animal').value.trim(),wait=s=>new Promise(r=>setTimeout(r,s*1e3));
 const err=(el,e)=>el.replaceChildren(E('div',{className:'card warn',textContent:e.message}));
-const busy=el=>el.replaceChildren(E('div',{className:'card',textContent:'分析中⋯'}));
+const busy=el=>el.replaceChildren(E('div',{className:'card busy',textContent:'分析中⋯'}));
 const srcs=(l,ev)=>E('details',{},E('summary',{textContent:'依據與出處'}),ev&&E('p',{textContent:'證據強度：'+ev,style:'margin:6px 0 0'}),...l);
 const cite=a=>a.length?E('ul',{},...a.map(s=>E('li',{},E('a',{href:s.url,target:'_blank',rel:'noopener noreferrer',textContent:s.cite}),`(核對程度：${s.checked})`))):E('p',{textContent:'沒有附研究，屬於一般照顧經驗。',style:'margin:6px 0'});
 function show(el,r){const c=E('div',{className:'card'},E('h2',{textContent:r.title}));
@@ -20,9 +27,9 @@ function show(el,r){const c=E('div',{className:'card'},E('h2',{textContent:r.tit
 let stopRec=()=>{};
 function recorder(msg,maxs,cb,label='開始錄製',ready=()=>true){const go=E('button',{type:'button',className:'main',textContent:label}),end=E('button',{type:'button',textContent:'停止錄製',disabled:true});
  go.onclick=async()=>{if(!ready())return;stopRec();go.disabled=true;let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch{go.disabled=false;msg.textContent='沒辦法使用麥克風。請允許瀏覽器使用麥克風，或改用「選擇檔案」。';return}
-  const r=new MediaRecorder(st),b=[],t0=Date.now(),f=()=>{const n=Math.floor((Date.now()-t0)/1e3);msg.textContent=`錄製中 ${n} 秒，最多 ${maxs} 秒。`;if(n>=maxs)halt()},halt=()=>{if(r.state!=='inactive')r.stop()};
+  const r=new MediaRecorder(st),b=[],t0=Date.now(),f=()=>{const n=Math.floor((Date.now()-t0)/1e3);msg.textContent=maxs?`錄製中 ${n} 秒，最多 ${maxs} 秒。`:`錄製中 ${n>59?Math.floor(n/60)+' 分 ':''}${n%60} 秒。`;if(maxs&&n>=maxs)halt()},halt=()=>{if(r.state!=='inactive')r.stop()};
   r.ondataavailable=e=>b.push(e.data);r.onstop=()=>{clearInterval(iv);st.getTracks().forEach(x=>x.stop());stopRec=()=>{};go.disabled=false;end.disabled=true;end.classList.remove('rec');msg.textContent='錄好了。';cb(new Blob(b,{type:r.mimeType}))};
-  stopRec=halt;end.onclick=halt;end.disabled=false;end.classList.add('rec');r.start();f();const iv=setInterval(f,250)};return[go,end]}
+  stopRec=halt;end.onclick=halt;end.disabled=false;end.classList.add('rec');r.start(maxs?undefined:1000);f();const iv=setInterval(f,250)};return[go,end]}
 async function hear(f){const o=$('#aout');busy(o);try{show(o,await form('/api/listen',{file:f,species:sp,context:$('#context').value,animal:name()}))}catch(e){err(o,e)}}
 // ---- 上方選擇
 function setSp(s){halt();stopRec();sp=s;picks={};document.querySelectorAll('#species button').forEach(b=>{b.classList.toggle('on',b.dataset.s===s);b.setAttribute('aria-pressed',b.dataset.s===s)});$('#aout').replaceChildren();$('#vout').replaceChildren();groups();signals()}
@@ -73,10 +80,11 @@ async function log(){const o=$('#results');if(!name()){o.replaceChildren(E('div'
 async function names(){M=await (await api('/api/meta')).json();KEEP=M.keep?'測試期間，檔案和回覆會留在執行翻譯機的電腦，不會傳到別處。':'錄音只送到執行翻譯機的電腦，分析完就刪除。';if($('#keepmsg'))$('#keepmsg').textContent=KEEP;$('#names').replaceChildren(...M.animals.map(a=>E('option',{value:a[0]})))}
 function tab(t){halt();stopRec();document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.t===t;b.setAttribute('aria-selected',on);$('#t-'+b.dataset.t).hidden=!on});if(t==='log')log()}
 function mode(t){stopRec();document.querySelectorAll('#mode button').forEach(b=>{const on=b.dataset.m===t;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);$('#m-'+b.dataset.m).hidden=!on})}
-let cam;(async()=>{try{await names()}catch(e){err($('main'),e);return}
+if(BASE){document.body.classList.add('wait');addEventListener('starting',()=>document.body.dataset.w='電腦上的翻譯機啟動中⋯')}
+let cam;(async()=>{if(BASE&&!TOK){document.body.classList.remove('wait');closed();return}try{await names()}catch(e){err($('main'),e);return}finally{document.body.classList.remove('wait')}
  $('#species').append(...[['auto','自動'],...Object.entries(M.species).map(([k,v])=>[k,v.name])].map(([k,n])=>{const b=E('button',{textContent:n,onclick:()=>setSp(k)});b.dataset.s=k;return b}));$('#context').append(...Object.entries(M.contexts).map(([k,v])=>E('option',{value:k,textContent:v})));
  try{$('#animal').value=localStorage.animal||''}catch{}$('#animal').onchange=()=>{try{localStorage.animal=name()}catch{}if(!$('#t-log').hidden)log()};
- document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));$('#recbtns').append(...recorder($('#recmsg'),20,hear));$('#vol').value=vol*100;$('#vol').oninput=e=>{vol=e.target.value/100;if(run)au.volume=vol};document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>mode(b.dataset.m));setSp('cat');mode('listen');tab('hear');
+ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));$('#recbtns').append(...recorder($('#recmsg'),0,hear));$('#vol').value=vol*100;$('#vol').oninput=e=>{vol=e.target.value/100;if(run)au.volume=vol};document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>mode(b.dataset.m));setSp('cat');mode('listen');tab('hear');
  if(!CANREC){$('#recbtns').hidden=$('#cam').hidden=true;$('#recmsg').textContent='這個網址不是 HTTPS，瀏覽器不開放直接錄音。請先用手機錄好，再按「選擇檔案」。'+KEEP}
  $('#afile').onchange=e=>{e.target.files[0]&&hear(e.target.files[0]);e.target.value=''};
  $('#vfile').onchange=e=>{e.target.files[0]&&pic(e.target.files[0])};
