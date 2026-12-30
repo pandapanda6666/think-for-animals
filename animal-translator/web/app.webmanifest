@@ -1,0 +1,17 @@
+{
+ "name": "非人動物翻譯機",
+ "short_name": "動物翻譯機",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#e9eff5",
+ "theme_color": "#14263a",
+ "lang": "zh-Hant",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

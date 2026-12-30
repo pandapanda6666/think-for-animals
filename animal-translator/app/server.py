@@ -231,23 +231,11 @@ def push_key(): return dict(key=pusher.pub)
 
 @app.post('/api/push/on')
 async def push_on(d: dict):
-    c = str(d.get('code'))
-    if c not in dev.D: raise HTTPException(404, '沒有這個裝置代碼')
-    try: s = push.check(d.get('sub') or {})
+    try: s = pusher.add(d.get('sub') or {}, d.get('app'), d.get('code'))
     except Exception: raise HTTPException(400, '這個瀏覽器不支援推播')
-    dev.D[c]['push'] = s; dev.save()
+    if d.get('quiet'): return dict(ok=True)
     n = await asyncio.to_thread(pusher.send, s, dict(title='通知開好了', text='之後網頁關著也收得到。'))
     return dict(ok=n in (200, 201, 202), status=n)
-
-
-def push_all(m, code=None):
-    out = {}
-    for c, v in list(dev.D.items()):
-        if v.get('push') and code in (None, c):
-            try: out[c] = pusher.send(v['push'], m)
-            except Exception as e: out[c] = repr(e)[:80]
-            if out[c] in (404, 410): v.pop('push'); dev.save()
-    return out
 
 
 def only_here(req):
@@ -257,13 +245,13 @@ def only_here(req):
 
 @app.get('/api/remote/list')
 async def remote_list(req: Request):
-    only_here(req); return dict(devices=[dict(code=c, online=dev.online(c), last=v['last'], sig=v['sig'], push=bool(v.get('push'))) for c, v in dev.D.items()])
+    only_here(req); return dict(push=[dict(app=v['app'], code=v['code'], when=v['when']) for v in pusher.S.values()], devices=[dict(code=c, online=dev.online(c), last=v['last'], sig=v['sig']) for c, v in dev.D.items()])
 
 
 @app.post('/api/remote/push')
 async def remote_push(d: dict, req: Request):
     only_here(req); m = {k: str(d.get(k) or '')[:300] for k in ('title', 'text', 'link')}
-    return dict(sent=await asyncio.to_thread(push_all, m, d.get('code')))
+    return dict(sent=await asyncio.to_thread(pusher.all, m))
 
 
 @app.post('/api/remote/send')

@@ -35,10 +35,25 @@ def check(sub):
 
 class Push:
     def __init__(self, d):
+        self.f = d / '推播裝置.json'; self.S = json.loads(self.f.read_text(encoding='utf8')) if self.f.exists() else {}
         f = d / '推播金鑰.pem'
         if not f.exists():
             f.write_bytes(ec.generate_private_key(ec.SECP256R1()).private_bytes(Z.Encoding.PEM, Z.PrivateFormat.PKCS8, Z.NoEncryption()))
         self.k = Z.load_pem_private_key(f.read_bytes(), None); self.pub = b64(raw(self.k.public_key()))
+
+    def save(self): self.f.write_text(json.dumps(self.S, ensure_ascii=False, indent=1), encoding='utf8')
+
+    def add(self, sub, app, code):
+        s = check(sub); self.S[s['endpoint']] = dict(sub=s, app=str(app or '')[:20], code=str(code or '')[:6], when=time.strftime('%Y-%m-%d %H:%M')); self.save(); return s
+
+    def all(self, msg):
+        out = []
+        for e, v in list(self.S.items()):
+            try: n = self.send(v['sub'], msg)
+            except Exception as x: n = repr(x)[:80]
+            if n in (404, 410): self.S.pop(e, None); self.save()
+            out.append(dict(app=v['app'], code=v['code'], service=urlsplit(e).hostname, status=n))
+        return out
 
     def send(self, sub, msg):
         """回傳推播服務的狀態碼;404/410 表示那台已取消訂閱"""

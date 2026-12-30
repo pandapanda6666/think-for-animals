@@ -17,7 +17,9 @@ def call(p, d=None):
 
 
 if len(sys.argv) < 2:
-    for d in call('/api/remote/list')['devices']: print(d['code'], '連線中' if d['online'] else '離線', d['last'], '可推播' if d['push'] else '沒開通知', d['sig'][:90])
+    r = call('/api/remote/list')
+    for p in r['push']: print('推播', p['app'], p['code'], p['when'])
+    for d in r['devices']: print(d['code'], '連線中' if d['online'] else '離線', d['last'], d['sig'][:90])
 elif sys.argv[1] == '通知':
     print(call('/api/remote/push', dict(title=sys.argv[2], text=' '.join(sys.argv[3:]))))
 else:
