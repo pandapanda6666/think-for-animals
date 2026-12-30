@@ -145,6 +145,21 @@
    "cite": "Shimmura & Yoshimura 2013，生理時鐘決定公雞啼叫時間，Current Biology",
    "doi": "10.1016/j.cub.2013.02.015",
    "checked": "書目"
+  },
+  "rooney2001": {
+   "cite": "Rooney 等 2001,Do dogs respond to play signals given by humans?,Animal Behaviour",
+   "doi": "10.1006/anbe.2000.1661",
+   "checked": "書目"
+  },
+  "kaminski2013": {
+   "cite": "Kaminski & Nitzschner 2013,Do dogs get the point?,Learning and Motivation",
+   "doi": "10.1016/j.lmot.2013.05.001",
+   "checked": "書目"
+  },
+  "reeve2022": {
+   "cite": "Reeve & Jacques 2022,Responses to spoken words by domestic dogs,Applied Animal Behaviour Science",
+   "doi": "10.1016/j.applanim.2021.105513",
+   "checked": "書目"
   }
  },
  "species": {
@@ -740,6 +755,266 @@
  },
  "speak": [
   {
+   "id": "dog_do_come",
+   "species": "dog",
+   "say": "過來這邊",
+   "how": "做",
+   "steps": [
+    "蹲低、側身對著牠，不要正面逼近",
+    "用高一點、起伏大的聲音叫牠名字，再說「來」",
+    "牠一靠近就馬上給零食或摸牠喜歡的地方"
+   ],
+   "evidence": "中",
+   "note": "每次都用同一個字、同一個手勢，牠才學得會。",
+   "src": [
+    "jeannin2017",
+    "kaminski2013"
+   ],
+   "keys": [
+    "過來",
+    "這邊",
+    "來"
+   ]
+  },
+  {
+   "id": "dog_do_play",
+   "species": "dog",
+   "say": "一起玩吧",
+   "how": "做",
+   "steps": [
+    "自己前低後高彎下腰，像狗鞠躬那樣",
+    "突然往前撲一小步再退開",
+    "拿出牠最愛的玩具，讓牠贏幾次"
+   ],
+   "evidence": "中",
+   "note": "研究測過人對狗做這類玩耍動作。牠轉頭或走開就停。",
+   "src": [
+    "rooney2001",
+    "maglieri2022"
+   ],
+   "keys": [
+    "玩",
+    "遊戲",
+    "開心",
+    "高興"
+   ]
+  },
+  {
+   "id": "dog_do_walk",
+   "species": "dog",
+   "say": "要出門了",
+   "how": "做",
+   "steps": [
+    "先拿起牽繩讓牠看到",
+    "說固定的一個詞，例如「散步」",
+    "十秒內真的帶牠出門"
+   ],
+   "evidence": "中",
+   "note": "狗能學會很多詞，但靠的是「這個詞之後每次都發生這件事」。",
+   "src": [
+    "reeve2022"
+   ],
+   "keys": [
+    "出門",
+    "出去",
+    "散步",
+    "走走"
+   ],
+   "retired": true
+  },
+  {
+   "id": "dog_do_calm",
+   "species": "dog",
+   "say": "沒事，慢下來",
+   "how": "做",
+   "steps": [
+    "側身坐下，不要盯著牠看",
+    "放慢動作，用低而長的聲音慢慢說話",
+    "讓牠自己決定要不要靠近"
+   ],
+   "evidence": "弱",
+   "note": "慢而低的聲音常用來讓狗慢下來，不是每隻都有效。",
+   "src": [
+    "mcconnell1990",
+    "siniscalchi2018"
+   ],
+   "keys": [
+    "冷靜",
+    "慢",
+    "安靜",
+    "放鬆",
+    "別怕",
+    "不要怕",
+    "沒事",
+    "休息",
+    "睡",
+    "停",
+    "等等"
+   ]
+  },
+  {
+   "id": "dog_do_eat",
+   "species": "dog",
+   "say": "吃飯了",
+   "how": "做",
+   "steps": [
+    "說固定的一個詞，例如「吃飯」",
+    "馬上放下食物"
+   ],
+   "evidence": "中",
+   "note": "不給食物就不要說這個詞，不然牠會學到這個詞沒有意思。",
+   "src": [
+    "reeve2022"
+   ],
+   "keys": [
+    "吃",
+    "飯",
+    "餓",
+    "零食",
+    "食物"
+   ],
+   "retired": true
+  },
+  {
+   "id": "dog_do_there",
+   "species": "dog",
+   "say": "看那邊",
+   "how": "做",
+   "steps": [
+    "先叫牠名字，等牠看你",
+    "伸直手臂指過去，自己也看著那邊"
+   ],
+   "evidence": "中",
+   "note": "狗看得懂人的手勢，尤其是先對上眼再指。",
+   "src": [
+    "kaminski2013"
+   ],
+   "keys": [
+    "看那",
+    "那邊",
+    "在那",
+    "找"
+   ]
+  },
+  {
+   "id": "cat_do_blink",
+   "species": "cat",
+   "say": "我沒有惡意，放輕鬆",
+   "how": "做",
+   "steps": [
+    "在牠看得到的地方坐下",
+    "半瞇眼，再慢慢閉上、張開",
+    "做兩三次，不要伸手"
+   ],
+   "evidence": "中",
+   "note": "研究裡是真人對貓慢眨眼，貓會比較常慢眨眼回應，也比較願意靠近。",
+   "src": [
+    "humphrey2020"
+   ],
+   "keys": [
+    "友善",
+    "放鬆",
+    "喜歡",
+    "愛你",
+    "不要怕",
+    "別怕",
+    "朋友",
+    "沒事",
+    "惡意",
+    "你好",
+    "嗨"
+   ]
+  },
+  {
+   "id": "cat_do_come",
+   "species": "cat",
+   "say": "過來這邊",
+   "how": "做",
+   "steps": [
+    "蹲低，手自然伸出，手指停在牠鼻子高度",
+    "用平常叫牠的語氣叫名字",
+    "牠來聞了再摸，牠不來就算了"
+   ],
+   "evidence": "中",
+   "note": "貓分得出主人對牠說話的語氣。",
+   "src": [
+    "demouzon2022"
+   ],
+   "keys": [
+    "過來",
+    "來",
+    "這邊"
+   ]
+  },
+  {
+   "id": "cat_do_eat",
+   "species": "cat",
+   "say": "吃飯了",
+   "how": "做",
+   "steps": [
+    "用固定的聲音，例如敲碗兩下",
+    "馬上放下食物"
+   ],
+   "evidence": "經驗",
+   "note": "",
+   "src": [],
+   "keys": [
+    "吃",
+    "飯",
+    "餓",
+    "食物",
+    "零食"
+   ],
+   "retired": true
+  },
+  {
+   "id": "hen_do_eat",
+   "species": "chicken",
+   "say": "這裡有吃的",
+   "how": "做",
+   "steps": [
+    "用固定的聲音，例如輕敲飼料盆",
+    "馬上撒下飼料，讓牠看到"
+   ],
+   "evidence": "經驗",
+   "note": "雞很快就會把聲音和食物連在一起。",
+   "src": [],
+   "keys": [
+    "吃",
+    "飯",
+    "餓",
+    "飼料",
+    "食物",
+    "過來"
+   ],
+   "retired": true
+  },
+  {
+   "id": "hen_do_calm",
+   "species": "chicken",
+   "say": "我在這裡，別怕",
+   "how": "做",
+   "steps": [
+    "蹲低，動作放慢",
+    "小聲持續說話，讓牠知道你在哪裡",
+    "不要從上方伸手"
+   ],
+   "evidence": "經驗",
+   "note": "",
+   "src": [],
+   "keys": [
+    "別怕",
+    "不要怕",
+    "在這",
+    "沒事",
+    "安靜",
+    "你好",
+    "嗨",
+    "喜歡",
+    "愛你"
+   ]
+  },
+  {
    "id": "cat_blink",
    "species": "cat",
    "say": "我沒有惡意，放輕鬆",
@@ -760,7 +1035,8 @@
     "朋友",
     "沒事",
     "惡意"
-   ]
+   ],
+   "retired": true
   },
   {
    "id": "cat_trill",
@@ -781,7 +1057,8 @@
     "招呼",
     "回來",
     "過來"
-   ]
+   ],
+   "retired": true
   },
   {
    "id": "cat_calm",
@@ -802,7 +1079,8 @@
     "音樂",
     "晚安",
     "安撫"
-   ]
+   ],
+   "retired": true
   },
   {
    "id": "cat_voice",
@@ -819,7 +1097,8 @@
     "名字",
     "我的聲音",
     "叫牠"
-   ]
+   ],
+   "retired": true
   },
   {
    "id": "dog_come",
@@ -837,7 +1116,8 @@
     "出門",
     "散步",
     "這邊"
-   ]
+   ],
+   "retired": true
   },
   {
    "id": "dog_settle",
@@ -862,7 +1142,8 @@
     "沒事",
     "休息",
     "睡"
-   ]
+   ],
+   "retired": true
   },
   {
    "id": "dog_bow",
@@ -881,7 +1162,8 @@
     "遊戲",
     "開心",
     "高興"
-   ]
+   ],
+   "retired": true
   },
   {
    "id": "dog_voice",
@@ -903,7 +1185,8 @@
     "愛你",
     "你好",
     "嗨"
-   ]
+   ],
+   "retired": true
   },
   {
    "id": "hen_food",
@@ -924,7 +1207,8 @@
     "飼料",
     "餓",
     "過來"
-   ]
+   ],
+   "retired": true
   },
   {
    "id": "hen_cluck",
@@ -948,7 +1232,8 @@
     "嗨",
     "喜歡",
     "愛你"
-   ]
+   ],
+   "retired": true
   },
   {
    "id": "hen_peck",
@@ -967,7 +1252,8 @@
     "吃",
     "食物",
     "飯"
-   ]
+   ],
+   "retired": true
   }
  ]
 }

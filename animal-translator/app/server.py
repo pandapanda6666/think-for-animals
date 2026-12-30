@@ -7,7 +7,7 @@ import numpy as np
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-import audio_in as A, nets, image_in as V, interpret as I, signals_out as S, trials as T
+import audio_in as A, learn, nets, image_in as V, interpret as I, signals_out as S, trials as T
 
 CFG = dict(port=8791, allow_origins=[], allow_hosts=[], keep_files=False)   # keep_files:把收到的檔案和回覆留在 records/收到的檔案
 _f = Path(os.environ.get('ANIMAL_CONFIG') or A.ROOT / '伺服器設定.json')
@@ -19,6 +19,7 @@ MAX_KEEP = 5 * 1024 ** 3                  # 保留的檔案最多 5 GB,滿了就
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 REC = Path(os.environ.get('ANIMAL_RECORDS') or A.ROOT / 'records')
 store = T.Store(REC)
+book = learn.Learner(REC)
 
 
 def load_key():
@@ -167,6 +168,13 @@ def need_species(s, auto=False):
     return s
 
 
+def any_species(s, auto=False):
+    """認識的物種,或使用者自己填的物種名稱"""
+    s = str(s or '').strip()[:12]
+    if not s or (s == 'auto' and not auto) or s == 'other': raise HTTPException(400, '請先選動物，或填物種名稱')
+    return s
+
+
 def animal_name(a):
     a = (a or '').strip()[:30]
     if not a: raise HTTPException(400, '請先幫牠填名字')
@@ -176,15 +184,47 @@ def animal_name(a):
 @app.get('/api/meta')
 def meta():
     d = {k: I.D[k] for k in ('species', 'contexts', 'speak', 'looks')}
-    d['speak'] = [dict({k: v for k, v in s.items() if k not in ('keys', 'src')}, sources=I.cites(s['src'])) for s in d['speak']]
+    d['speak'] = [dict({k: v for k, v in s.items() if k not in ('keys', 'src')}, sources=I.cites(s['src'])) for s in d['speak'] if not s.get('retired')]
     return dict(d, accuracy=I.accuracy(), limits=T.LIM, keep=bool(CFG['keep_files']), animals=sorted({(r['animal'], r['species']) for r in store.rows() if r.get('animal') and r.get('species')}))
+
+
+def teach(r, a, animal):
+    """附上牠個別的學習狀況;rec 是標記這一段用的編號"""
+    n = animal.strip()[:30]; v = (a or {}).get('vec')
+    if v is not None and r.get('species'):
+        r['learned'] = book.guess(n, r['species'], v); r['rec'] = book.hold(n, r['species'], v, S.wav16(a['clip']))
+    return r
+
+
+def watch_file(p):
+    v = V.look_video(p)
+    try: a = A.analyse(p)
+    except ValueError: a = None
+    return a, v, V.see_video(p, v['seconds'], TMP)
+
+
+@app.post('/api/watch')
+async def watch(file=Depends(got), species: str = Form('auto'), context: str = Form('unknown'), animal: str = Form('')):
+    species = any_species(species, True)
+    async with received('錄影', file, species=species, context=context, animal=animal.strip()[:30]) as (p, box):
+        a, v, s = await work(watch_file, p); r = box['reply'] = teach(I.watch(a, v, s, species, context), a, animal)
+    store.add('watch', animal=animal.strip()[:30], species=r.get('species') or species, title=r['title'], confidence=r['confidence'], context=context)
+    return r
+
+
+@app.post('/api/label')
+def label(d: dict):
+    t = str(d.get('label', '')).strip()[:20]
+    if not t: raise HTTPException(400, '請選或填當時發生什麼事')
+    try: return book.label(str(d.get('rec')), t)
+    except ValueError as e: raise HTTPException(400, str(e))
 
 
 @app.post('/api/listen')
 async def listen(file=Depends(got), species: str = Form('auto'), context: str = Form('unknown'), animal: str = Form('')):
-    need_species(species, True)
+    species = any_species(species, True)
     async with received('聽', file, species=species, context=context, animal=animal.strip()[:30]) as (p, box):
-        r = box['reply'] = I.listen(await work(A.analyse, p), species, context)
+        a = await work(A.analyse, p); r = box['reply'] = teach(I.listen(a, species, context), a, animal)
     store.add('listen', animal=animal.strip()[:30], species=r.get('species') or species, title=r['title'], confidence=r['confidence'], context=context)
     return r
 
@@ -211,12 +251,36 @@ async def see(file=Depends(got)):
 
 
 def by_keyword(species, text):
-    best = [(sum(len(k) for k in s['keys'] if k in text), s['id']) for s in SPEAK.values() if s['species'] == species]
-    n, i = max(best); return i if n else None
+    best = [(sum(len(k) for k in s['keys'] if k in text), s['id']) for s in SPEAK.values() if s['species'] == species and not s.get('retired')]
+    n, i = max(best, default=(0, None)); return i if n else None
+
+
+# 同一件事的不同說法,用來把打的字對到標記過的情況
+SAME = [('吃', '飯', '餓', '食'), ('玩', '遊戲'), ('嗨', '你好', '招呼', '哈囉'), ('出門', '散步', '出去'), ('來', '靠近', '集合')]
+
+
+def by_call(text, labels):
+    for l in labels:
+        if l in text or any(any(k in l for k in g) and any(k in text for k in g) for g in SAME): return 'call:' + l
+    return None
+
+
+def get_signal(sid, species, animal=''):
+    """真實叫聲的訊號是動態的:call:情況"""
+    if str(sid).startswith('call:'):
+        l = sid[5:]; C = book.calls(animal, species).get(l) or book.calls('', species).get(l)
+        if C: return dict(id=sid, species=species, say=l, sound='call', clips=C)
+        return None
+    return SPEAK.get(sid)
+
+
+@app.get('/api/calls')
+def calls(species: str, animal: str = ''):
+    sp = any_species(species); return dict(calls=[dict(id='call:' + k, say=k, n=len(v)) for k, v in book.calls('', sp).items()], status=book.status(animal.strip()[:30], sp))
 
 
 def by_llm(species, text):
-    opt = {s['id']: s['say'] for s in SPEAK.values() if s['species'] == species}
+    opt = {s['id']: s['say'] for s in SPEAK.values() if s['species'] == species and not s.get('retired')}
     body = dict(model='qwen2.5:3b', stream=False, keep_alive=0, options=dict(temperature=0, num_ctx=1024, num_thread=2, num_predict=30),
                 format={'type': 'object', 'properties': {'id': {'type': 'string', 'enum': [*opt, 'none']}}, 'required': ['id']},
                 messages=[dict(role='system', content='把使用者想對動物說的話，對應到清單裡意思最接近的一項。都不接近就選 none。清單:' + json.dumps(opt, ensure_ascii=False)),
@@ -231,11 +295,11 @@ def by_llm(species, text):
 
 @app.post('/api/intent')
 async def intent(d: dict):
-    sp = need_species(d.get('species')); t = str(d.get('text', '')).strip()[:80]
+    sp = any_species(d.get('species')); t = str(d.get('text', '')).strip()[:80]
     if not t: raise HTTPException(400, '請先輸入想說的話')
-    i = by_keyword(sp, t); how = '關鍵字'
-    if not i: i, how = await work(by_llm, sp, t), '本機 AI'
-    return dict(id=i, how=how, text=None if i else '這句話目前沒有對應的動物訊號，沒辦法可靠地傳達。可以從下面選一個意思接近的。')
+    i = by_call(t, list(book.calls('', sp))) or by_keyword(sp, t); how = '關鍵字'
+    if not i and sp in I.D['species']: i, how = await work(by_llm, sp, t), '本機 AI'
+    return dict(id=i, how=how, text=None if i else '這句話沒有可靠的說法。可以從下面選一個意思接近的。')
 
 
 def voice_file(a, sp): return REC / f'voice_{hashlib.sha1((sp + a).encode()).hexdigest()[:12]}.wav'
@@ -256,6 +320,7 @@ async def voice(file=Depends(got), animal: str = Form(...), species: str = Form(
 
 def sound(sig, animal, control):
     v = None
+    if sig['sound'] == 'call': v = A.decode(book.lib / f"{secrets.choice(sig['clips'])}.wav", S.SR)      # 每次隨機挑一段,才不是只對某一段錄音有反應
     if sig['sound'] == 'voice':
         f = voice_file(animal, sig['species'])
         if not f.exists(): raise HTTPException(400, '還沒有錄你的聲音，請先錄一段')
@@ -264,9 +329,9 @@ def sound(sig, animal, control):
 
 
 @app.get('/api/preview/{sid}')
-def preview(sid: str, animal: str = ''):
-    s = SPEAK.get(sid)
-    if not s or 'sound' not in s: raise HTTPException(404, '沒有這個聲音')
+def preview(sid: str, animal: str = '', species: str = ''):
+    s = get_signal(sid, species)
+    if not s or 'sound' not in s or s.get('retired'): raise HTTPException(404, '沒有這個聲音')
     if time.time() - last_preview[0] < 5: raise HTTPException(429, '請等幾秒再試聽')
     w = sound(s, animal.strip()[:30], False); last_preview[0] = time.time()
     return Response(w, media_type='audio/wav')
@@ -277,9 +342,9 @@ plock = threading.Lock()
 
 @app.post('/api/play')
 def play(d: dict):
-    a = animal_name(d.get('animal')); s = SPEAK.get(d.get('signal'))
-    if not s: raise HTTPException(400, '沒有這個訊號')
-    if not d.get('mine'): raise HTTPException(400, '只能用在你照顧的動物，請勿用來引誘野外或別人的動物')
+    a = animal_name(d.get('animal')); s = get_signal(d.get('signal'), str(d.get('species', '')), str(d.get('animal', '')).strip()[:30])
+    if not s or s.get('retired') or s.get('steps'): raise HTTPException(400, '沒有這個訊號')
+    if not d.get('mine'): raise HTTPException(400, '要先得到照顧牠的人同意，動物園就是園方')
     if s.get('need_food') and not d.get('food'): raise HTTPException(400, '這個訊號說的是「有食物」，請先準備好真的食物')
     with plock:
         b = store.blocked(a, s['id'])
@@ -321,10 +386,11 @@ def results(animal: str):
     log = []
     for r in reversed(R[-60:]):
         if r['kind'] == 'play':
-            q = rx.get(r['id']); log.append(dict(when=r['when'], what='對牠說：' + say[r['signal']] + ('(對照試驗)' if r.get('trial') else ''),
+            q = rx.get(r['id']); log.append(dict(when=r['when'], what='對牠說：' + say.get(r['signal'], r['signal'][5:]) + ('(對照試驗)' if r.get('trial') else ''),
                                                  note=f"反應 {q['before']} → {q['after']}" + (',害怕' if q['fear'] else '') if q else '沒有記反應'))
-        elif r['kind'] != 'reaction': log.append(dict(when=r['when'], what=('聽：' if r['kind'] == 'listen' else '看：') + r['title'], note=''))
-    return dict(trials=[dict(store.result(animal, s), signal=s, say=say[s]) for s in sig], log=log[:40])
+        elif r['kind'] != 'reaction': log.append(dict(when=r['when'], what={'listen': '聽：', 'watch': '錄影：'}.get(r['kind'], '看：') + r['title'], note=''))
+    sps = sorted({r['species'] for r in R if r.get('species') and r['species'] != 'auto'})
+    return dict(learned=[dict(book.status(animal, s), species=s) for s in sps], trials=[dict(store.result(animal, s), signal=s, say=say.get(s, s[5:])) for s in sig], log=log[:40])
 
 
 @app.get('/')

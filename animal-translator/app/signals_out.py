@@ -81,7 +81,7 @@ SYNTH = {f.__name__: f for f in (cat_trill, cat_calm, dog_come, dog_settle, hen_
 
 def shape(x, species):
     """限頻、淡入淡出、電平上限"""
-    lo, hi = BAND[species]
+    lo, hi = BAND.get(species, (60, 8000))
     n = len(x); X = np.fft.rfft(x); f = np.fft.rfftfreq(n, 1 / SR)
     X *= 1 / np.sqrt(1 + (lo / np.maximum(f, 1)) ** 8) / np.sqrt(1 + (f / hi) ** 12)
     x = np.fft.irfft(X, n)
@@ -115,3 +115,12 @@ def render(kind, species, control=False, voice=None, seed=None):
     if control:
         x = shape(placebo(x, r), species)
     return x
+
+
+def wav16(x):
+    """學習用的原音片段,16 kHz"""
+    b = io.BytesIO()
+    with wave.open(b, 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
+        w.writeframes((np.clip(x, -1, 1) * 32767).astype('<i2').tobytes())
+    return b.getvalue()

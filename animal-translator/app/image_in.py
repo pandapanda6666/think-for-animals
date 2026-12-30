@@ -34,6 +34,22 @@ def see(p):
     return dict(species=top, p=s[top])
 
 
+def see_video(p, seconds, tmp):
+    """從影片抽三張畫面認物種,取多數"""
+    import os, tempfile
+    R = []
+    for k in (.2, .5, .8):
+        fd, f = tempfile.mkstemp(suffix='.jpg', dir=tmp); os.close(fd)
+        try:
+            subprocess.run([ffmpeg_exe(), '-v', 'error', '-nostdin', '-y', '-ss', f'{seconds * k:.2f}', '-i', str(p), '-frames:v', '1', f], creationflags=NOWIN, timeout=60)
+            if os.path.getsize(f): R.append(see(f))
+        finally: os.unlink(f)
+    R = [r for r in R if r]
+    if not R: return None
+    n = [r['species'] for r in R]; top = max(set(n), key=n.count)
+    return dict(species=top, p=float(np.mean([r['p'] for r in R if r['species'] == top])) * n.count(top) / len(n))
+
+
 def look_video(p, fps=5, w=160, h=120):
     """整部看完，不限長度；一次只放一張畫面在記憶體裡。"""
     q = subprocess.Popen([ffmpeg_exe(), '-v', 'error', '-nostdin', '-i', str(p), '-an', '-vf', f'fps={fps},scale={w}:{h}',
@@ -51,6 +67,6 @@ def look_video(p, fps=5, w=160, h=120):
     # 整個畫面都在變，多半是鏡頭晃動，不能當成動物的活動
     shake = float((mv > .45).mean())
     k = len(mv) // 2
-    return dict(type='video', seconds=round((len(mv) + 1) / fps, 1), activity=[round(float(x), 3) for x in mv[::step]],
+    return dict(type='video', per_s=fps / step, seconds=round((len(mv) + 1) / fps, 1), activity=[round(float(x), 3) for x in mv[::step]],
                 mean=round(float(mv.mean()), 3), first=round(float(mv[:k].mean()), 3), second=round(float(mv[k:].mean()), 3),
                 notes=['鏡頭晃動太大，活動量不可靠'] if shake > .3 else [])

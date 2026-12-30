@@ -26,10 +26,11 @@ h1,h2{font-family:"Playfair Display","Noto Serif TC","PMingLiU",Georgia,serif;fo
 <p class="lead">牠們一直在說話，只是用的不是我們的語言。這個工具依公開研究，推測叫聲與姿勢可能的意思，讓人先學會聽。</p>
 <div class="st"><p><b>目前狀態：</b>第二版，測試中，還未開放所有受眾使用。程式碼已經公開。</p><p><a href="https://pandapanda6666.github.io/think-for-animals/animal-translator/web/">管理員登入使用</a></p></div>
 <section><h2>動物 → 文字</h2><p>錄下叫聲，或選一段錄音，它會分辨貓、狗、雞，並寫出可能的意思。也可以選照片，由 AI 認出是哪種動物，再由你勾選耳朵、尾巴和身體的樣子，推測牠當下的狀態。把握不夠時，會直接回答「判斷不出來」。</p></section>
-<section><h2>文字 → 動物</h2><p>打一句話，它會找出最接近的訊號，用聲音或動畫播放，並配合那種動物聽得到的音域。錄製和播放都可以隨時停止。</p></section>
+<section><h2>文字 → 動物</h2><p>打一句話，它會從錄過的叫聲裡，找出同一種動物在相近情況下真的叫過的聲音。不用合成音，也不用人的聲音。播放前要得到照顧牠的人同意。</p></section>
+<section><h2>AI 學新的物種</h2><p>錄影和聲音一起分析。你只標記當時發生什麼事，AI 自己從叫聲找規律，再用沒聽過的錄音考自己。考不過就直說還不會。</p></section>
 <section><h2>檢驗有沒有用</h2><p>用隨機對照記錄牠的反應，看看某個訊號對牠是不是真的有意義，而不是我們自己的想像。</p></section>
 <section><h2>測試到哪裡</h2><p>用 619 段真實錄音測試自動判斷物種，答對 98%；第一版是 51%。用 600 張貓狗照片測試，認對 599 張。這些是公開資料庫的檔案，在家裡使用可能比較差。雞的照片還沒有測過。</p><p>我們也試過從喵叫猜牠是在等食物、被梳毛還是獨處，只對 49%，亂猜是 33%，所以沒有放進功能。</p></section>
-<section><h2>要先說清楚的事</h2><ul><li>目前沒有技術能逐字翻譯動物的語言，這裡給的都是推測。</li><li>合成的聲音和動畫還沒有對真的動物測試過。</li><li>牠不吃、縮著、喘不過氣或怕碰時，請直接找獸醫。</li><li>不提供警告、求偶、求救的聲音，也請不要拿來引誘野外的動物。</li></ul></section>
+<section><h2>要先說清楚的事</h2><ul><li>目前沒有技術能逐字翻譯動物的語言，這裡給的都是推測。</li><li>播放同類叫聲還沒有對真的動物測試過，牠怎麼理解還不知道。</li><li>牠不吃、縮著、喘不過氣或怕碰時，請直接找獸醫。</li><li>不提供警告、求偶、求救的聲音，也請不要拿來引誘野外的動物。</li></ul></section>
 <section><h2>程式碼與出處</h2><p><a href="https://github.com/pandapanda6666/think-for-animals/tree/main/animal-translator">在 GitHub 查看</a>。每種訊號的證據強度與研究出處，都寫在 <a href="https://github.com/pandapanda6666/think-for-animals/blob/main/animal-translator/data/signals.json">signals.json</a>。</p></section>
 </div>
 <div class="en">

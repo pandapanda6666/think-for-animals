@@ -249,5 +249,7 @@ def analyse(path):
     v, _ = nets.ast()(joined(segs)); H = heads()
     res['heads'] = {n: H(n, v) for n in H.h}
     res['segments'] = [dict(start=round(t, 2), length=round(len(s) / SR, 2)) for t, s in segs]
+    res['vec'] = v
+    res['clip'] = max((s for _, s in segs), key=lambda s: float((s ** 2).sum()))[:6 * SR]
     res['measure'] = measure(max((s for _, s in segs), key=lambda s: float((s ** 2).sum())))
     return res

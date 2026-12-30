@@ -21,12 +21,19 @@ def level(p):
     return '高' if p >= .85 else '中' if p >= .65 else '低'
 
 
+def sname(s): return D['species'][s]['name'] if s in D['species'] else s
+
+
 def listen(r, species='auto', context='unknown'):
     raw = {k: r[k] for k in ('seconds', 'level_dbfs', 'segments')}
     out = dict(ok=False, title='判斷不出來', confidence=None, basis=[], sources=[], warn=[], raw=raw)
     if r['clipped']: out['warn'].append('錄音太大聲、破音了，離遠一點再錄會比較準。')
     if not r['segments']:
         return dict(out, title='沒聽到聲音', text='錄音裡沒有明顯的聲音，請靠近一點再錄。')
+    if species != 'auto' and species not in D['species']:      # 沒有現成模型的物種,只報量到的,意思交給學習
+        m = r['measure']; n = len(r['segments'])
+        b = [f"{n} 段聲音，共 {sum(q['length'] for q in r['segments']):.1f} 秒"] + ([f"主要音高約 {m['f0']:.0f} Hz"] if m['voiced'] > .3 and m['f0'] else [])
+        return dict(out, title=f'{species}：錄到 {n} 段聲音', species=species, text='這種動物沒有現成的模型，要靠下面的標記讓 AI 自己學。先確認錄到的是牠，不是人聲或別的動物。', basis=b)
     H = r['heads']; S, th = H['species']; top = max(S, key=S.get); again = '如果你知道是哪種動物，選好牠再分析一次。'
     if species == 'auto':
         if S[top] < th:
@@ -44,7 +51,7 @@ def listen(r, species='auto', context='unknown'):
     name = D['species'][sp]['name']; T, tt = H[sp]; k = max(T, key=T.get)
     if T[k] < tt:
         two = sorted(T, key=T.get, reverse=True)[:2]
-        return dict(out, title=f'是{name},但分不出是哪種叫聲' if species == 'auto' else '分不出是哪種叫聲',
+        return dict(out, species=sp, title=f'是{name},但分不出是哪種叫聲' if species == 'auto' else '分不出是哪種叫聲',
                     text='最接近的是' + '、'.join(D['calls'][q]['name'] for q in two) + '，但把握都不夠。')
     c = D['calls'][k]; conf = min(CAP, T[k] * ps); m = r['measure']
     basis = [f"{len(r['segments'])} 段聲音，模型最接近的類型是「{c['name']}」"]
@@ -82,6 +89,32 @@ def look(species, picks, auto=None):
 
 
 SEE_MIN = .8
+
+
+def watch(a, v, s, species='auto', context='unknown'):
+    """影片:聲音和動作一起看。v 是活動量,s 是看圖認出的物種。"""
+    sv = s['species'] if s and s['p'] >= SEE_MIN and s['species'] in D['species'] else None
+    sp = sv if species == 'auto' and sv else species
+    r = listen(a, sp, context) if a else dict(ok=False, title='影片裡沒有聲音', text='', confidence=None, basis=[], sources=[], warn=['這段影片沒有錄到聲音，請確認有允許使用麥克風。'], raw={})
+    who = r.get('species') or (sp if sp != 'auto' else None); quiet = bool(a) and not a['segments']
+    if quiet: r.update(title=(sname(who) + '：' if who else '') + '沒有出聲', text='')
+    if species in D['species'] and sv and sv != species: r['warn'].append(f"畫面看起來更像{D['species'][sv]['name']}，請確認有沒有選錯。")
+    fps = v['per_s']; act = v['activity']; calls = [(q['start'], q['start'] + q['length']) for q in (a or {}).get('segments', [])]
+    shake = bool(v['notes']); r['warn'] += v['notes']; m = v['mean']
+    move = '幾乎沒有動' if m < .008 else '有在動' if m < .06 else '動得很多'
+    line = '鏡頭晃得太厲害，看不出牠動了多少。' if shake else f'畫面裡{move}。'
+    if not shake and calls and len(act) > 5:
+        t = [i / fps for i in range(len(act))]; near = [any(x - .3 <= k <= y + .3 for x, y in calls) for k in t]
+        i, o = [x for x, n in zip(act, near) if n], [x for x, n in zip(act, near) if not n]
+        if len(i) > 2 and len(o) > 2:
+            i, o = sum(i) / len(i), sum(o) / len(o)
+            if max(i, o) > .008 and i > o * 1.5: line += '出聲的時候動得比較多。'
+            elif max(i, o) > .008 and o > i * 1.5: line += '出聲的時候反而停下來。'
+    if r.get('call') == 'dog_growl' and not shake and m < .008:
+        line += '一邊低吼一邊僵著不動，比較像警告，先不要靠近或伸手。'
+    r['text'] = (r['text'] + ' ' if r['text'] else '') + line
+    r.update(species=who, timeline=dict(seconds=v['seconds'], activity=act, calls=[[round(x, 2), round(y, 2)] for x, y in calls]))
+    return r
 
 
 def seen(v):
