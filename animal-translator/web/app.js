@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s),E=(t,p={},...k)=>{const e=Object.assign(doc
 const MUTE=location.hash.includes('mute');let KEEP='',M,sp='cat',picks={},vf=null,vol=.35;
 const BASE=(window.API_BASE||'').replace(/\/+$/,'');let KEY='';try{KEY=localStorage.akey||''}catch{}
 // 官網版:用登入中心的帳號，只有管理員能用
-let TOK='';if(BASE){const q=new URLSearchParams(location.search),t=q.get('token');try{if(t)localStorage.panda_session_token=t;TOK=t||localStorage.panda_session_token||localStorage.sso_token||''}catch{TOK=t||''}if(t){q.delete('token');history.replaceState(null,'',location.pathname+(q.size?'?'+q:'')+location.hash)}}
+let TOK='';if(BASE){const q=new URLSearchParams(location.search),t=q.get('token');try{if(t)localStorage.panda_session_token=t;TOK=t||localStorage.panda_session_token||localStorage.sso_token||''}catch{TOK=t||''}if(location.search)history.replaceState(null,'',location.pathname+location.hash)}
 const signOut=()=>{try{delete localStorage.panda_session_token;delete localStorage.sso_token}catch{}location.reload()},signIn=()=>{location.href=window.LOGIN_HUB+'?from='+encodeURIComponent(location.origin+location.pathname)};
 const closed=()=>{document.body.classList.remove('wait');stopRec();document.body.replaceChildren(E('main',{className:'closed'},E('h1',{textContent:'還未開放所有受眾使用'}),E('div',{className:'btns'},E('button',{className:'main',textContent:TOK?'換帳號登入':'登入',onclick:signIn}),TOK&&E('button',{textContent:'登出',onclick:signOut}))))};
 {const m=location.hash.match(/k=([\w-]+)/);if(m){KEY=m[1];try{localStorage.akey=KEY}catch{}history.replaceState(null,'',location.pathname+(MUTE?'#mute':''))}}
