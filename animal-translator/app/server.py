@@ -7,7 +7,7 @@ import numpy as np
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-import audio_in as A, learn, nets, image_in as V, interpret as I, signals_out as S, trials as T
+import audio_in as A, devices, learn, nets, image_in as V, interpret as I, signals_out as S, trials as T
 
 CFG = dict(port=8791, allow_origins=[], allow_hosts=[], keep_files=False)   # keep_files:把收到的檔案和回覆留在 records/收到的檔案
 _f = Path(os.environ.get('ANIMAL_CONFIG') or A.ROOT / '伺服器設定.json')
@@ -20,6 +20,7 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 REC = Path(os.environ.get('ANIMAL_RECORDS') or A.ROOT / 'records')
 store = T.Store(REC)
 book = learn.Learner(REC)
+dev = devices.Devices(REC)
 
 
 def load_key():
@@ -201,6 +202,43 @@ def watch_file(p):
     try: a = A.analyse(p)
     except ValueError: a = None
     return a, v, V.see_video(p, v['seconds'], TMP)
+
+
+@app.post('/api/device/hello')
+async def dev_hello(d: dict): return dev.hello(d.get('code'), str(d.get('tab')), d.get('sig'), bool(d.get('new')))
+
+
+@app.post('/api/device/poll')
+async def dev_poll(d: dict):
+    try: return await dev.poll(str(d.get('code')), str(d.get('tab')))
+    except KeyError: raise HTTPException(404, '沒有這個裝置代碼')
+
+
+@app.post('/api/device/leave')
+async def dev_leave(d: dict): dev.leave(str(d.get('code')), str(d.get('tab'))); return dict(ok=True)
+
+
+@app.post('/api/device/report')
+async def dev_report(d: dict):
+    if len(str(d.get('shot') or '')) > 3_000_000: d['shot'] = None
+    dev.report(d.get('id'), {k: v for k, v in d.items() if k != 'id'}); return dict(ok=True)
+
+
+def only_here(req):
+    """下指令要有存在這台電腦的金鑰;官網的代理不會轉送這個標頭,所以外面的人下不了指令"""
+    if not secrets.compare_digest(req.headers.get('x-control', '').encode(), dev.key.encode()): raise HTTPException(403, '只有這台電腦能下指令')
+
+
+@app.get('/api/remote/list')
+async def remote_list(req: Request):
+    only_here(req); return dict(devices=[dict(code=c, online=dev.online(c), last=v['last'], sig=v['sig']) for c, v in dev.D.items()])
+
+
+@app.post('/api/remote/send')
+async def remote_send(d: dict, req: Request):
+    only_here(req)
+    try: return await dev.send(d.get('code'), d.get('do'), d.get('args'))
+    except ValueError as e: raise HTTPException(400, str(e))
 
 
 @app.post('/api/watch')
