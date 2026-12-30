@@ -1,23 +1,11 @@
-"""圖像 → 線索。目前自動部分:OpenCV 內建貓正臉偵測、影片活動量。姿勢由人勾選，再套用文獻規則。"""
+"""圖像 → 線索。自動部分:CLIP 認物種、影片活動量。姿勢由人勾選,再套用文獻規則。"""
 import subprocess
 from pathlib import Path
 import cv2
 import numpy as np
-from audio_in import ffmpeg_exe, NOWIN
+from audio_in import MODELS, ffmpeg_exe, NOWIN
 
 cv2.setNumThreads(2)
-_c = None
-
-
-def cat_faces(img):
-    global _c
-    if _c is None:
-        _c = cv2.CascadeClassifier(cv2.data.haarcascades + 'haarcascade_frontalcatface_extended.xml')
-    g = cv2.equalizeHist(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)); h, w = g.shape
-    m = max(30, min(h, w) // 10)
-    return [dict(x=x / w, y=y / h, w=a / w, h=b / h) for x, y, a, b in np.array(_c.detectMultiScale(g, 1.05, 4, minSize=(m, m))).reshape(-1, 4).tolist()]
-
-
 def read_image(p):
     img = cv2.imdecode(np.frombuffer(Path(p).read_bytes(), np.uint8), cv2.IMREAD_COLOR)
     if img is None:
@@ -31,7 +19,19 @@ def look_image(p):
     n = []
     if g.mean() < 45: n.append('照片偏暗')
     if cv2.Laplacian(g, cv2.CV_64F).var() < 40: n.append('照片偏模糊')
-    return dict(type='image', faces=cat_faces(img), notes=n)
+    return dict(type='image', notes=n)
+
+
+def see(p):
+    """CLIP 看照片認物種。沒有模型就回傳 None。姿勢試過但不夠準,所以不用。"""
+    if not (MODELS / 'clip' / 'vision.safetensors').exists(): return None
+    import nets
+    m = nets.clip(); e = m(read_image(p))
+    def ask(g):
+        z = 100 * m.text[g] @ e; q = np.exp(z - z.max()); q /= q.sum()
+        return {str(n): round(float(v), 3) for n, v in zip(m.text[g + '|names'], q)}
+    s = ask('species'); top = max(s, key=s.get)
+    return dict(species=top, p=s[top])
 
 
 def look_video(p, fps=5, w=160, h=120, max_s=30):

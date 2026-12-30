@@ -1,0 +1,25 @@
+來源與授權
+
+模型
+  AST 聲音模型：MIT/ast-finetuned-audioset-10-10-0.4593，BSD-3-Clause
+    https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593
+    Gong 等 2021，AST: Audio Spectrogram Transformer
+  CLIP 看圖模型：openai/clip-vit-base-patch32，MIT
+    https://huggingface.co/openai/clip-vit-base-patch32
+    Radford 等 2021，Learning Transferable Visual Models From Natural Language Supervision
+
+資料
+  CatMeows 1.0.2：CC BY-NC 4.0，限非商業使用
+    https://zenodo.org/records/4008297
+    Ludovico、Ntalampiras、Presti、Cannas、Battini、Mattiello
+  ESC-50：CC BY-NC 3.0，限非商業使用
+    https://github.com/karolpiczak/ESC-50
+    Piczak 2015，ESC: Dataset for Environmental Sound Classification
+  Oxford-IIIT Pet：CC BY-SA 4.0，照片著作權屬於原作者，這裡只用來測試
+    https://www.robots.ox.ac.uk/~vgg/data/pets/
+    Parkhi、Vedaldi、Zisserman、Jawahar 2012，Cats and Dogs
+
+使用限制
+  聲音分類的權重用到限非商業的資料，也用到這台電腦裡已安裝遊戲的音效。
+  因此只能自己非商業使用，不能公開散布、販售，也沒有放到 GitHub。
+  要公開或商用，得換成授權允許的資料重新訓練。

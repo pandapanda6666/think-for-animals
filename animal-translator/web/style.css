@@ -22,3 +22,5 @@ input[type=range]{padding:0;min-height:30px;border:0;flex:1;accent-color:var(--b
 #stage{position:fixed;inset:0;background:#dfe9f2;z-index:9}#cv{width:100%;height:100%;display:block}#stop{position:absolute;right:16px;bottom:16px}
 table{width:100%;border-collapse:collapse;font-size:15px}td{padding:7px 8px 7px 0;border-top:1px solid var(--line);vertical-align:top}td:first-child{white-space:nowrap;color:var(--soft)}
 @media(max-width:480px){.who label,.who input{flex:1}nav button{flex:1;padding:8px 4px}}
+
+nav button{font-size:18px}.sub{margin-bottom:14px}.vol{margin:14px 0 0}#stop{background:var(--bad);border-color:var(--bad);color:#fff}

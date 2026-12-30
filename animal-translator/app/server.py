@@ -7,7 +7,7 @@ import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-import audio_in as A, image_in as V, interpret as I, signals_out as S, trials as T
+import audio_in as A, nets, image_in as V, interpret as I, signals_out as S, trials as T
 
 CFG = dict(port=8791, allow_origins=[], allow_hosts=[])
 _f = Path(os.environ.get('ANIMAL_CONFIG') or A.ROOT / '伺服器設定.json')
@@ -39,7 +39,7 @@ FWD = ('x-forwarded-for', 'x-forwarded-host', 'forwarded', 'x-real-ip', 'cf-conn
 
 def need_key(req, host, origin):
     """只有真正從這台電腦開的網頁免通行碼。
-    通道或代理轉進來的連線,來源 IP 也會是 127.0.0.1,所以不能只看 IP。"""
+    通道或代理轉進來的連線，來源 IP 也會是 127.0.0.1,所以不能只看 IP。"""
     if CFG['allow_origins'] or CFG['allow_hosts']:
         return True
     return req.client.host != '127.0.0.1' or host not in LOCAL or any(h in req.headers for h in FWD)
@@ -132,6 +132,13 @@ async def look(species: str = Form(...), picks: str = Form('{}'), animal: str = 
     r = I.look(species, picks, auto)
     if r['ok']: store.add('look', animal=animal.strip()[:30], species=species, title=r['title'], picks=picks)
     return r
+
+
+@app.post('/api/see')
+async def see(file: UploadFile = File(...)):
+    p = await saved(file)
+    try: return I.seen(await work(V.see, p))
+    finally: os.unlink(p)
 
 
 def by_keyword(species, text):
@@ -245,9 +252,9 @@ def results(animal: str):
     log = []
     for r in reversed(R[-60:]):
         if r['kind'] == 'play':
-            q = rx.get(r['id']); log.append(dict(when=r['when'], what='對牠說:' + say[r['signal']] + ('(對照試驗)' if r.get('trial') else ''),
+            q = rx.get(r['id']); log.append(dict(when=r['when'], what='對牠說：' + say[r['signal']] + ('(對照試驗)' if r.get('trial') else ''),
                                                  note=f"反應 {q['before']} → {q['after']}" + (',害怕' if q['fear'] else '') if q else '沒有記反應'))
-        elif r['kind'] != 'reaction': log.append(dict(when=r['when'], what=('聽:' if r['kind'] == 'listen' else '看:') + r['title'], note=''))
+        elif r['kind'] != 'reaction': log.append(dict(when=r['when'], what=('聽：' if r['kind'] == 'listen' else '看：') + r['title'], note=''))
     return dict(trials=[dict(store.result(animal, s), signal=s, say=say[s]) for s in sig], log=log[:40])
 
 
@@ -272,7 +279,7 @@ if __name__ == '__main__':
     a = ap.parse_args(); PORT = a.port; url = f'http://127.0.0.1:{PORT}/'
     if running():
         print('已經在執行:', url); a.open and webbrowser.open(url); sys.exit()
-    TMP = tempfile.mkdtemp(prefix='animal_', dir='E:/claude-temp/animal-translator' if os.path.isdir('E:/claude-temp/animal-translator') else None)
+    TMP = tempfile.mkdtemp(prefix='animal_', dir=CFG.get('temp_dir') if os.path.isdir(CFG.get('temp_dir') or '') else None)
     if os.name == 'nt':                    # 降低優先權，讓給遊戲或其他程式
         import ctypes; k = ctypes.windll.kernel32; k.GetCurrentProcess.restype = ctypes.c_void_p; k.SetPriorityClass(ctypes.c_void_p(k.GetCurrentProcess()), 0x4000)
     if a.lan or CFG['allow_origins'] or CFG['allow_hosts']:
@@ -281,7 +288,7 @@ if __name__ == '__main__':
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
             s.connect(('192.0.2.1', 9)); ip = s.getsockname()[0]      # 不會送出資料，只問出本機位址
         HOSTS.add(ip); print(f'\n手機連同一個 Wi-Fi,打開:\n  http://{ip}:{PORT}/#k={TOKEN}\n')
-    threading.Thread(target=lambda: A.vector(np.random.default_rng(0).standard_normal(8000).astype(np.float32)), daemon=True).start()
+    threading.Thread(target=lambda: (nets.ast(), A.heads()), daemon=True).start()
     if a.open: threading.Timer(2, webbrowser.open, (url,)).start()
     print('非人動物翻譯機:', url, '\n關掉這個視窗就會停止。', flush=True)
     import uvicorn

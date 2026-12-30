@@ -13,5 +13,12 @@
 
 模型（`models/`）、紀錄與通行碼（`records/`）都不放進來，所以只下載這裡的檔案還不能分析聲音。
 
-1. 建立 `models` 資料夾，執行 `python app/get_encoder.py models`，從電腦裡已有的 Whisper-tiny 取出編碼器。
-2. 準備有授權的叫聲資料，執行 `python app/train.py 樣本資料夾 --save` 訓練分類。
+1. 聽聲音：從 [MIT/ast-finetuned-audioset-10-10-0.4593](https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593) 下載模型，放進 `models/ast/`。
+2. 看照片：下載 [openai/clip-vit-base-patch32](https://huggingface.co/openai/clip-vit-base-patch32)，用 `app/get_clip.py` 轉成 `models/clip/` 裡的檔案。
+3. 分類：準備有授權的叫聲資料，先用 `app/nets.py` 的 AST 取出特徵，再執行 `python app/train2.py 特徵檔 標籤檔 --save`。
+
+`app/get_encoder.py` 和 `app/train.py` 是第一版的做法，留作對照。
+
+## 測試結果
+
+自動判斷物種，619 段真實錄音（ESC-50）：第一版答對 51%，第二版答對 98%。照片認貓狗，600 張對 599 張。詳細數字、測法與限制在 `說明.txt`，資料與模型的授權在 `來源與授權.txt`。還沒有對真的動物測試過。

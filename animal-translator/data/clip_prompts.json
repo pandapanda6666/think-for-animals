@@ -1,0 +1,36 @@
+{
+ "species": {
+  "cat": [
+   "a photo of a cat",
+   "a close-up photo of a cat's face",
+   "a photo of a kitten"
+  ],
+  "dog": [
+   "a photo of a dog",
+   "a close-up photo of a dog's face",
+   "a photo of a puppy"
+  ],
+  "chicken": [
+   "a photo of a chicken",
+   "a photo of a hen",
+   "a photo of a rooster",
+   "a photo of a chick"
+  ],
+  "other_animal": [
+   "a photo of a wild bird",
+   "a photo of a rabbit",
+   "a photo of a horse",
+   "a photo of a bear",
+   "a photo of a fish",
+   "a photo of a wild animal"
+  ],
+  "none": [
+   "a photo of a person",
+   "a photo of a landscape",
+   "a photo of an empty room",
+   "a photo of food",
+   "a photo of an object",
+   "a drawing or abstract pattern"
+  ]
+ }
+}

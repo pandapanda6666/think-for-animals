@@ -190,49 +190,47 @@ def segments(x, max_len=2.5, min_len=.06):
     return [(t, s) for t, s, _ in out]
 
 
-# ---------- 分類 ----------
-class Head:
-    def __init__(self, path=MODELS / 'sound_head.npz'):
-        z = np.load(path, allow_pickle=False)
-        self.mu, self.sd, self.W, self.b = z['mu'], z['sd'], z['W'], z['b']
-        self.labels = [str(s) for s in z['labels']]
-        self.T = float(z['T'])
+# ---------- 分類(第二版:AST 表示 + 自己訓練的線性分類) ----------
+class Heads:
+    def __init__(self, path=MODELS / 'sound_heads2.npz'):
+        z = np.load(path, allow_pickle=False); self.h = {}
+        for k in z.files:
+            n, a = k.split('|'); self.h.setdefault(n, {})[a] = z[k]
 
-    def proba(self, v):
-        z = np.clip((v - self.mu) / self.sd, -6, 6) @ self.W.T + self.b
-        z = z / self.T
-        p = np.exp(z - z.max(-1, keepdims=True))
-        return p / p.sum(-1, keepdims=True)
-
-
-_head = None
+    def __call__(self, name, v):
+        """回傳 ({標籤: 機率}, 作答門檻)"""
+        h = self.h[name]
+        z = ((v - h['mu']) / h['sd'] @ h['W'].T + h['b']) / float(h['T'])
+        p = np.exp(z - z.max()); p /= p.sum()
+        return {str(l): float(q) for l, q in zip(h['labels'], p)}, float(h['th'])
 
 
-def head():
-    global _head
-    if _head is None:
-        _head = Head()
-    return _head
+_heads = None
+
+
+def heads():
+    global _heads
+    if _heads is None: _heads = Heads()
+    return _heads
+
+
+def joined(segs, max_s=5.):
+    """把有聲音的片段接起來，最多 5 秒，音量調成一致"""
+    g = np.zeros(1600, np.float32)
+    x = np.concatenate([q for _, s in segs for q in (s, g)])[:int(max_s * SR)]
+    return x / (np.abs(x).max() + 1e-9) * .5
 
 
 def analyse(path):
-    x = decode(path)
+    x = decode(path, max_s=20)
     segs = segments(x)
     dbfs = 20 * math.log10(float(np.sqrt((x ** 2).mean())) + 1e-9)
-    clip = float((np.abs(x) > .985).mean())
-    res = dict(seconds=round(len(x) / SR, 2), level_dbfs=round(dbfs, 1), clipped=clip > .002, segments=[])
+    res = dict(seconds=round(len(x) / SR, 2), level_dbfs=round(dbfs, 1), clipped=float((np.abs(x) > .985).mean()) > .002, segments=[])
     if not segs:
         return res
-    H = head()
-    for t, s in segs:
-        v, m = vector(s)
-        p = H.proba(v[None])[0]
-        res['segments'].append(dict(start=round(t, 2), length=round(len(s) / SR, 2), measure=m,
-                                    p={l: round(float(q), 4) for l, q in zip(H.labels, p)}))
-    w = np.array([min(s['length'], 1.) for s in res['segments']])
-    P = np.array([[s['p'][l] for l in H.labels] for s in res['segments']])
-    # 幾何與算術平均折衷：多段一致才會有高把握
-    q = np.exp((np.log(P + .01) * w[:, None]).sum(0) / w.sum())
-    q /= q.sum()
-    res['p'] = {l: round(float(v), 4) for l, v in zip(H.labels, q)}
+    import nets
+    v, _ = nets.ast()(joined(segs)); H = heads()
+    res['heads'] = {n: H(n, v) for n in H.h}
+    res['segments'] = [dict(start=round(t, 2), length=round(len(s) / SR, 2)) for t, s in segs]
+    res['measure'] = measure(max((s for _, s in segs), key=lambda s: float((s ** 2).sum())))
     return res
