@@ -1,5 +1,6 @@
 """把模型輸出與勾選結果，依 data/signals.json 的規則轉成白話。判斷不出就說判斷不出。"""
 import json
+import zoo
 from audio_in import ROOT
 
 D = json.loads((ROOT / 'data' / 'signals.json').read_text(encoding='utf8'))
@@ -33,6 +34,13 @@ def listen(r, species='auto', context='unknown'):
     if species != 'auto' and species not in D['species']:      # 沒有現成模型的物種,只報量到的,意思交給學習
         m = r['measure']; n = len(r['segments'])
         b = [f"{n} 段聲音，共 {sum(q['length'] for q in r['segments']):.1f} 秒"] + ([f"主要音高約 {m['f0']:.0f} Hz"] if m['voiced'] > .3 and m['f0'] else [])
+        z = zoo.tell(species, r['vec'])
+        if z:
+            hit = [q for q in z if q['best']]; w = '先確認錄到的是牠，不是人聲或別的動物。'
+            say = lambda q: {'感受': f"聽起來{q['best']}", '叫聲類型': f"像「{q['best']}」"}.get(q['ask'], f"像「{q['best']}」時的叫聲")
+            t = [f"{q['ask']}：{q['best']}（{q['test']}）" if q['best'] else f"{q['ask']}：不確定，介於「{'」和「'.join(q['near'])}」" for q in z]
+            return dict(out, ok=bool(hit), title=f"{species}：" + (say(hit[-1]) if hit else '不確定是哪種情況'), species=species,
+                        text='；'.join(t) + '。' + w, evidence='中', basis=b + [f"{q['ask']}，{q['test']}" for q in z], sources=cites(list(dict.fromkeys(q['src'] for q in z))))
         return dict(out, title=f'{species}：錄到 {n} 段聲音', species=species, text='這種動物沒有現成的模型，要靠下面的標記讓 AI 自己學。先確認錄到的是牠，不是人聲或別的動物。', basis=b)
     H = r['heads']; S, th = H['species']; top = max(S, key=S.get); again = '如果你知道是哪種動物，選好牠再分析一次。'
     if species == 'auto':

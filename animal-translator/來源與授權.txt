@@ -23,3 +23,9 @@
   聲音分類的權重用到限非商業的資料，也用到這台電腦裡已安裝遊戲的音效。
   因此只能自己非商業使用，不能公開散布、販售，也沒有放到 GitHub。
   要公開或商用，得換成授權允許的資料重新訓練。
+
+動物園物種(只用聲音特徵訓練分類,錄音與權重沒有放到 GitHub)
+  有蹄動物：CC BY 4.0　https://doi.org/10.5281/zenodo.14636641
+  倭黑猩猩 Bonobo Voice：CC BY 4.0　https://doi.org/10.5281/zenodo.24280589
+  平原斑馬：CC0　https://doi.org/10.5281/zenodo.12200413
+  豬 Soundwel：CC BY 4.0　https://doi.org/10.5281/zenodo.8252482(考試沒通過,沒有採用)

@@ -7,7 +7,7 @@ import numpy as np
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-import audio_in as A, devices, learn, push, nets, image_in as V, interpret as I, signals_out as S, trials as T
+import audio_in as A, devices, learn, push, zoo, nets, image_in as V, interpret as I, signals_out as S, trials as T
 
 CFG = dict(port=8791, allow_origins=[], allow_hosts=[], keep_files=False)   # keep_files:把收到的檔案和回覆留在 records/收到的檔案
 _f = Path(os.environ.get('ANIMAL_CONFIG') or A.ROOT / '伺服器設定.json')
@@ -187,7 +187,7 @@ def animal_name(a):
 def meta():
     d = {k: I.D[k] for k in ('species', 'contexts', 'speak', 'looks')}
     d['speak'] = [dict({k: v for k, v in s.items() if k not in ('keys', 'src')}, sources=I.cites(s['src'])) for s in d['speak'] if not s.get('retired')]
-    return dict(d, accuracy=I.accuracy(), limits=T.LIM, keep=bool(CFG['keep_files']), animals=sorted({(r['animal'], r['species']) for r in store.rows() if r.get('animal') and r.get('species')}))
+    return dict(d, zoo=zoo.ready(), accuracy=I.accuracy(), limits=T.LIM, keep=bool(CFG['keep_files']), animals=sorted({(r['animal'], r['species']) for r in store.rows() if r.get('animal') and r.get('species')}))
 
 
 def teach(r, a, animal):

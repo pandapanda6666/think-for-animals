@@ -160,6 +160,26 @@
    "cite": "Reeve & Jacques 2022,Responses to spoken words by domestic dogs,Applied Animal Behaviour Science",
    "doi": "10.1016/j.applanim.2021.105513",
    "checked": "書目"
+  },
+  "lefevre2025": {
+   "cite": "Lefèvre 等 2025,Machine learning algorithms can predict emotional valence across ungulate vocalizations,iScience(錄音 CC BY 4.0)",
+   "doi": "10.5281/zenodo.14636641",
+   "checked": "書目"
+  },
+  "soundwel2022": {
+   "cite": "The Soundwel Database 2022,豬的叫聲與情況標記(錄音 CC BY 4.0)",
+   "doi": "10.5281/zenodo.8252482",
+   "checked": "書目"
+  },
+  "zebra2024": {
+   "cite": "Data from: Vocalizations in the plains zebra 2024(錄音 CC0)",
+   "doi": "10.5281/zenodo.12200413",
+   "checked": "書目"
+  },
+  "bonobo2026": {
+   "cite": "Bonobo Voice 2026,三家動物園的倭黑猩猩叫聲(錄音 CC BY 4.0)",
+   "doi": "10.5281/zenodo.24280589",
+   "checked": "書目"
   }
  },
  "species": {
