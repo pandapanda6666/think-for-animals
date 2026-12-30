@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>非人動物翻譯機｜為牠們想</title>
-<meta name="description" content="依公開研究，推測貓、狗、雞的叫聲與姿勢可能的意思，並標明把握度與出處。">
+<meta name="description" content="依公開研究，推測貓、狗、雞和多種動物園動物的叫聲可能的意思，並標明把握度與出處。">
 <link rel="canonical" href="https://think-for-animals.vercel.app/animal-translator">
 <link rel="icon" href="https://think-for-animals.vercel.app/logo.svg">
 <style>
@@ -24,8 +24,17 @@ h1,h2{font-family:"Playfair Display","Noto Serif TC","PMingLiU",Georgia,serif;fo
 <div class="zh">
 <h1>非人動物翻譯機</h1>
 <p class="lead">牠們一直在說話，只是用的不是我們的語言。這個工具依公開研究，推測叫聲與姿勢可能的意思，讓人先學會聽。</p>
-<div class="st"><p><b>目前狀態：</b>第二版，測試中，還未開放所有受眾使用。程式碼已經公開。</p><p><a href="https://pandapanda6666.github.io/think-for-animals/animal-translator/web/">管理員登入使用</a></p></div>
-<section><h2>動物 → 文字</h2><p>錄下叫聲，或選一段錄音，它會分辨貓、狗、雞，並寫出可能的意思。也可以選照片，由 AI 認出是哪種動物，再由你勾選耳朵、尾巴和身體的樣子，推測牠當下的狀態。把握不夠時，會直接回答「判斷不出來」。</p></section>
+<div class="st"><p><b>目前狀態：</b>第三版，測試中，還未開放所有受眾使用。<br>更新日期：2026 年 12 月 30 日。</p><p><a href="https://pandapanda6666.github.io/think-for-animals/animal-translator/web/">管理員登入使用</a></p></div>
+<section><h2>這一版多了什麼</h2><ul><li>錄影和聲音一起錄、一起分析，長度不限。</li><li>聽得懂更多動物園裡的動物：倭黑猩猩、斑馬、野豬、山羊、馬、普氏野馬。</li><li>其他動物（例如獅子）可以標記當時發生什麼事，讓 AI 從錄音學。</li><li>可以加入主畫面，也能收通知。</li></ul></section>
+<section><h2>動物 → 文字</h2><p>錄影、只錄聲音或選檔案都可以。它會自動分辨貓、狗、雞；其他動物選「其他」，再填名稱。把握不夠時，會直接說判斷不出來。</p></section>
+<section><h2>動物園動物，考得怎麼樣</h2><p>考的都是訓練時沒聽過的聲音，後面是亂猜會對多少。</p><ul>
+<li>倭黑猩猩：像衝突，還是找食物或社交。猜對 75%，亂猜 50%。用整家沒聽過的動物園來考。</li>
+<li>斑馬：四種叫聲類型。猜對 92%，亂猜 26%。用沒聽過的錄音來考，這是叫聲類型，不是意思。</li>
+<li>野豬：聽起來偏正面或負面。猜對 78%，亂猜 51%。</li>
+<li>普氏野馬：聽起來偏正面或負面。猜對 76%，亂猜 59%。</li>
+<li>山羊：聽起來偏正面或負面。猜對 67%，亂猜 51%。</li>
+<li>馬：聽起來偏正面或負面。猜對 67%，亂猜 56%。</li></ul>
+<p>除了倭黑猩猩，其他只在同一批錄音裡考過，換地方可能會變差。豬、牛和綿羊沒有通過，所以沒有放進來。</p></section>
 <section><h2>文字 → 動物</h2><p>打一句話，它會從錄過的叫聲裡，找出同一種動物在相近情況下真的叫過的聲音。不用合成音，也不用人的聲音。播放前要得到照顧牠的人同意。</p></section>
 <section><h2>AI 學新的物種</h2><p>錄影和聲音一起分析。你只標記當時發生什麼事，AI 自己從叫聲找規律，再用沒聽過的錄音考自己。考不過就直說還不會。</p></section>
 <section><h2>檢驗有沒有用</h2><p>用隨機對照記錄牠的反應，看看某個訊號對牠是不是真的有意義，而不是我們自己的想像。</p></section>
@@ -36,12 +45,22 @@ h1,h2{font-family:"Playfair Display","Noto Serif TC","PMingLiU",Georgia,serif;fo
 <div class="en">
 <h1>Nonhuman Animal Translator</h1>
 <p class="lead">They have been speaking all along, just not in our language. This tool uses published research to suggest what calls and postures may mean, so that people can learn to listen first.</p>
-<div class="st"><p><b>Status:</b> second version, in testing. It is not open to everyone yet. The code is public.</p><p><a href="https://pandapanda6666.github.io/think-for-animals/animal-translator/web/">Administrator sign-in</a></p></div>
-<section><h2>Animal → text</h2><p>Record a call or choose a recording. The tool tells apart cats, dogs and chickens and writes what the call may mean. You can also choose a photo: AI recognises the species, then you tick what you see of the ears, tail and body to estimate how they may be feeling. When it is not confident, it says that it cannot tell.</p></section>
-<section><h2>Text → animal</h2><p>Type a sentence. The tool finds the closest signal and plays it as sound or animation, within the range that species can hear. You can stop recording or playback at any time.</p></section>
+<div class="st"><p><b>Status:</b> third version, in testing. It is not open to everyone yet.<br>Updated 30 December 2026.</p><p><a href="https://pandapanda6666.github.io/think-for-animals/animal-translator/web/">Administrator sign-in</a></p></div>
+<section><h2>New in this version</h2><ul><li>Record video and sound together, for as long as you like, and have both analysed.</li><li>It now knows more animals found in zoos: bonobos, zebras, wild boar, goats, horses and Przewalski's horses.</li><li>For any other animal, such as a lion, you can note what was happening and the AI learns from the recordings.</li><li>You can add it to your home screen and receive notifications.</li></ul></section>
+<section><h2>Animal → text</h2><p>Record video, record sound only, or choose a file. It recognises cats, dogs and chickens by itself. For other animals, choose "other" and enter the name. When it is not confident, it says that it cannot tell.</p></section>
+<section><h2>How the zoo animals did in testing</h2><p>Every test used calls the AI had not heard in training. The second number is what guessing would score.</p><ul>
+<li>Bonobo: conflict, or feeding and socialising. 75% correct, 50% by guessing. Tested on whole zoos it had not heard.</li>
+<li>Zebra: four call types. 92% correct, 26% by guessing. Tested on recordings it had not heard. These are call types, not meanings.</li>
+<li>Wild boar: sounds positive or negative. 78% correct, 51% by guessing.</li>
+<li>Przewalski's horse: sounds positive or negative. 76% correct, 59% by guessing.</li>
+<li>Goat: sounds positive or negative. 67% correct, 51% by guessing.</li>
+<li>Horse: sounds positive or negative. 67% correct, 56% by guessing.</li></ul>
+<p>Apart from bonobos, each was tested only within one collection of recordings, so results elsewhere may be worse. Pigs, cattle and sheep did not pass and were left out.</p></section>
+<section><h2>Text → animal</h2><p>Type a sentence. The tool looks for a real call recorded from the same species in a similar situation. It uses no synthetic sounds and no human voices. The person caring for the animal must agree before anything is played.</p></section>
+<section><h2>Teaching the AI a new species</h2><p>You only note what was happening. The AI looks for patterns in the calls, then tests itself on recordings it has not heard. If it fails, it says it has not learned yet.</p></section>
 <section><h2>Check whether it works</h2><p>Randomised comparisons record their reactions, to see whether a signal means something to them and not only to us.</p></section>
 <section><h2>How far it has been tested</h2><p>On 619 real recordings, it identified the species correctly 98% of the time; the first version managed 51%. On 600 cat and dog photos, it got 599 right. These files come from public datasets, so results at home may be worse. Chicken photos have not been tested.</p><p>We also tried to tell from a meow whether a cat was waiting for food, being brushed or alone. It was right 49% of the time, against 33% for guessing, so we left it out.</p></section>
-<section><h2>What to know first</h2><ul><li>No technology can translate animal language word for word. Everything here is an estimate.</li><li>The synthetic sounds and animations have not been tested with real animals.</li><li>If they stop eating, huddle, struggle to breathe or flinch from touch, go to a vet.</li><li>It offers no alarm, mating or distress calls. Please do not use it to lure wild animals.</li></ul></section>
+<section><h2>What to know first</h2><ul><li>No technology can translate animal language word for word. Everything here is an estimate.</li><li>Playing calls back has not been tested with real animals, so how they understand them is unknown.</li><li>If they stop eating, huddle, struggle to breathe or flinch from touch, go to a vet.</li><li>It offers no alarm, mating or distress calls. Please do not use it to lure wild animals.</li></ul></section>
 <section><h2>Code and sources</h2><p><a href="https://github.com/pandapanda6666/think-for-animals/tree/main/animal-translator">View on GitHub</a>. The strength of evidence and the source for each signal are listed in <a href="https://github.com/pandapanda6666/think-for-animals/blob/main/animal-translator/data/signals.json">signals.json</a>.</p></section>
 </div>
 </main>

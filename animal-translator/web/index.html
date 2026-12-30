@@ -1,6 +1,7 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>非人動物翻譯機</title><script>if(/\/web$/.test(location.pathname))document.write('<base href="'+location.pathname+'/">')</script><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><link rel="manifest" href="app.webmanifest"></head><body>
-<header><h1>非人動物翻譯機</h1><p>依研究推測牠可能的意思。目前沒有技術能逐字翻譯。</p></header>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>非人動物翻譯機</title><script>if(/\/web$/.test(location.pathname))document.write('<base href="'+location.pathname+'/">')</script><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=3.1"><link rel="manifest" href="app.webmanifest"></head><body>
+<header><h1>非人動物翻譯機</h1><p>依研究推測牠可能的意思。目前沒有技術能逐字翻譯。<span class="tag" id="ver">第 3.1 版</span></p></header>
 <section class="who"><div class="seg" id="species" role="group" aria-label="動物"></div><label>名字<input id="animal" maxlength="30" placeholder="例如：小橘" list="names"><datalist id="names"></datalist></label><label id="kindbox" hidden>哪種動物<input id="kind" maxlength="12" placeholder="例如：獅子" list="kinds"><datalist id="kinds"></datalist></label></section>
+<section id="zoo" class="btns" hidden aria-label="已經訓練好的動物"></section>
 <section id="remote" hidden><span>這台的代碼 <b id="rcode"></b></span><button id="ron">允許遠端操作</button><button id="pon">開啟通知</button><span id="rmsg" class="tag" aria-live="polite"></span></section>
 <nav id="tabs" role="tablist"><button role="tab" data-t="hear">動物 → 文字</button><button role="tab" data-t="speak">文字 → 動物</button><button role="tab" data-t="log">紀錄</button></nav>
 <main>
@@ -14,4 +15,4 @@
 <dialog id="keydlg"><form id="keyform"><h2>請輸入通行碼</h2><p>通行碼在電腦的啟動視窗裡。</p><input id="key" autocomplete="off" aria-label="通行碼" style="width:100%"><p class="warn" id="keymsg"></p><div class="btns"><button class="main">連線</button></div></form></dialog>
 <dialog id="dlg"></dialog>
 <div id="stage" hidden><canvas id="cv"></canvas><button id="stop">停止播放</button></div>
-<script src="config.js"></script><script src="draw.js"></script><script src="app.js"></script></body></html>
+<script src="config.js?v=3.1"></script><script src="draw.js?v=3.1"></script><script src="app.js?v=3.1"></script></body></html>

@@ -104,6 +104,10 @@ def watch(a, v, s, species='auto', context='unknown'):
     sv = s['species'] if s and s['p'] >= SEE_MIN and s['species'] in D['species'] else None
     sp = sv if species == 'auto' and sv else species
     r = listen(a, sp, context) if a else dict(ok=False, title='影片裡沒有聲音', text='', confidence=None, basis=[], sources=[], warn=['這段影片沒有錄到聲音，請確認有允許使用麥克風。'], raw={})
+    if a and species == 'auto' and sv and not r.get('ok') and a['segments']:      # 畫面和聲音是不同動物:以聽到的為準,並講清楚
+        o = listen(a, 'auto', context)
+        if o.get('ok') and o.get('species') not in (None, sv):
+            r = o; r['warn'].append(f"畫面裡看起來是{sname(sv)}，但聲音聽起來是{sname(o['species'])}，可能是旁邊的動物在叫。")
     who = r.get('species') or (sp if sp != 'auto' else None); quiet = bool(a) and not a['segments']
     if quiet: r.update(title=(sname(who) + '：' if who else '') + '沒有出聲', text='')
     if species in D['species'] and sv and sv != species: r['warn'].append(f"畫面看起來更像{D['species'][sv]['name']}，請確認有沒有選錯。")
