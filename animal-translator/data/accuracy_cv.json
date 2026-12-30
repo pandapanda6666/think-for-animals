@@ -1,0 +1,186 @@
+{
+ "T": 0.7000000000000001,
+ "clean": {
+  "n": 271,
+  "accuracy": 0.686,
+  "balanced": 0.694,
+  "per_class": {
+   "cat_hiss": [
+    5,
+    5
+   ],
+   "cat_meow": [
+    18,
+    25
+   ],
+   "cat_purr": [
+    5,
+    8
+   ],
+   "chicken_cluck": [
+    10,
+    11
+   ],
+   "dog_bark": [
+    15,
+    22
+   ],
+   "dog_growl": [
+    18,
+    22
+   ],
+   "dog_pant": [
+    10,
+    18
+   ],
+   "dog_whine": [
+    3,
+    12
+   ],
+   "other": [
+    102,
+    148
+   ]
+  },
+  "confusion": {
+   "cat_meow→dog_whine": 3,
+   "cat_meow→other": 1,
+   "cat_meow→dog_bark": 1,
+   "cat_meow→dog_pant": 1,
+   "cat_meow→dog_growl": 1,
+   "cat_purr→dog_growl": 2,
+   "cat_purr→other": 1,
+   "chicken_cluck→dog_whine": 1,
+   "dog_bark→dog_growl": 1,
+   "dog_bark→other": 3,
+   "dog_bark→dog_whine": 2,
+   "dog_bark→cat_meow": 1,
+   "dog_growl→dog_bark": 2,
+   "dog_growl→other": 2,
+   "dog_pant→other": 7,
+   "dog_pant→dog_bark": 1,
+   "dog_whine→other": 2,
+   "dog_whine→cat_meow": 4,
+   "dog_whine→dog_growl": 3,
+   "other→dog_whine": 4,
+   "other→dog_growl": 9,
+   "other→cat_meow": 8,
+   "other→dog_bark": 9,
+   "other→dog_pant": 13,
+   "other→cat_purr": 3
+  }
+ },
+ "noisy": {
+  "n": 542,
+  "accuracy": 0.677,
+  "balanced": 0.673,
+  "per_class": {
+   "cat_hiss": [
+    9,
+    10
+   ],
+   "cat_meow": [
+    39,
+    50
+   ],
+   "cat_purr": [
+    8,
+    16
+   ],
+   "chicken_cluck": [
+    20,
+    22
+   ],
+   "dog_bark": [
+    29,
+    44
+   ],
+   "dog_growl": [
+    35,
+    44
+   ],
+   "dog_pant": [
+    21,
+    36
+   ],
+   "dog_whine": [
+    6,
+    24
+   ],
+   "other": [
+    200,
+    296
+   ]
+  },
+  "confusion": {
+   "cat_hiss→other": 1,
+   "cat_meow→other": 2,
+   "cat_meow→dog_pant": 3,
+   "cat_meow→dog_bark": 2,
+   "cat_meow→dog_whine": 2,
+   "cat_meow→dog_growl": 2,
+   "cat_purr→dog_growl": 5,
+   "cat_purr→other": 3,
+   "chicken_cluck→dog_whine": 2,
+   "dog_bark→dog_growl": 3,
+   "dog_bark→other": 5,
+   "dog_bark→dog_whine": 4,
+   "dog_bark→cat_meow": 3,
+   "dog_growl→other": 5,
+   "dog_growl→dog_bark": 3,
+   "dog_growl→dog_whine": 1,
+   "dog_pant→other": 14,
+   "dog_pant→dog_bark": 1,
+   "dog_whine→other": 5,
+   "dog_whine→cat_meow": 7,
+   "dog_whine→dog_growl": 6,
+   "other→dog_whine": 8,
+   "other→dog_growl": 26,
+   "other→cat_meow": 15,
+   "other→dog_bark": 21,
+   "other→dog_pant": 21,
+   "other→cat_purr": 3,
+   "other→chicken_cluck": 2
+  }
+ },
+ "species": {
+  "all": 0.716,
+  "answered": 0.55,
+  "when_answered": 0.839,
+  "n": 271
+ },
+ "synthetic_rejected": [
+  50,
+  60
+ ],
+ "known_species": {
+  "cat": [
+   38,
+   38
+  ],
+  "chicken": [
+   11,
+   11
+  ],
+  "dog": [
+   55,
+   74
+  ]
+ },
+ "th0.5": [
+  0.775,
+  0.773
+ ],
+ "th0.6": [
+  0.67,
+  0.824
+ ],
+ "th0.7": [
+  0.529,
+  0.872
+ ],
+ "th0.8": [
+  0.357,
+  0.923
+ ]
+}

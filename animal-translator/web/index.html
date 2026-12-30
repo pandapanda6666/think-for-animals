@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>非人動物翻譯機</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head><body>
+<header><h1>非人動物翻譯機</h1><p>依研究推測牠可能的意思。目前沒有技術能逐字翻譯。</p></header>
+<section class="who"><div class="seg" id="species" role="group" aria-label="動物"></div><label>名字<input id="animal" maxlength="30" placeholder="例如：小橘" list="names"><datalist id="names"></datalist></label></section>
+<nav id="tabs" role="tablist"><button role="tab" data-t="listen">聽牠</button><button role="tab" data-t="look">看牠</button><button role="tab" data-t="speak">對牠說</button><button role="tab" data-t="log">紀錄</button></nav>
+<main>
+<section id="t-listen"><div class="card"><label class="row">現在的情況<select id="context"></select></label><div class="btns"><button class="main" id="rec">開始錄音</button><label class="btn">選擇檔案<input type="file" id="afile" accept="audio/*,video/*"></label></div><p class="hint" id="recmsg">靠近牠，錄 3 到 10 秒。錄音只送到執行翻譯機的電腦，分析完就刪除。</p></div><div id="aout" aria-live="polite"></div></section>
+<section id="t-look" hidden><div class="card"><div class="btns"><label class="btn">選照片或影片<input type="file" id="vfile" accept="image/*,video/*"></label><button id="cam">開相機</button></div><div id="pic" hidden><video id="live" autoplay muted playsinline hidden></video><img id="img" alt="你選的照片" hidden><video id="vid" controls muted playsinline hidden></video><button id="snap" hidden>拍下來</button></div><p class="hint">目前姿勢要由你來看。照著牠的樣子勾選，看不清楚的就不勾。</p><div id="groups"></div><button class="main" id="golook">看看牠的狀態</button></div><div id="vout" aria-live="polite"></div></section>
+<section id="t-speak" hidden><div class="card"><form id="sayform" class="btns"><input id="say" maxlength="80" placeholder="想對牠說什麼？" aria-label="想對牠說什麼"><button>找對應的訊號</button></form><p class="hint" id="saymsg"></p></div><div id="signals"></div></section>
+<section id="t-log" hidden><div id="results"></div></section>
+</main>
+<dialog id="keydlg"><form id="keyform"><h2>請輸入通行碼</h2><p>通行碼在電腦的啟動視窗裡。</p><input id="key" autocomplete="off" aria-label="通行碼" style="width:100%"><p class="warn" id="keymsg"></p><div class="btns"><button class="main">連線</button></div></form></dialog>
+<dialog id="dlg"></dialog>
+<div id="stage" hidden><canvas id="cv"></canvas><button id="stop">停止</button></div>
+<script src="config.js"></script><script src="draw.js"></script><script src="app.js"></script></body></html>

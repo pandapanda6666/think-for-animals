@@ -1,0 +1,14 @@
+# 官網根目錄的 .gitignore 會擋掉同名資料夾，這裡放行
+!data/
+!data/**
+!web/
+!web/**
+records/
+models/
+__pycache__/
+*.wav
+*.mp3
+*.ogg
+*.npz
+*.safetensors
+通行碼.txt

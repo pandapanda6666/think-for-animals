@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>非人動物翻譯機｜為牠們想</title>
+<meta name="description" content="依公開研究，推測貓、狗、雞的叫聲與姿勢可能的意思，並標明把握度與出處。">
+<link rel="canonical" href="https://think-for-animals.vercel.app/animal-translator">
+<link rel="icon" href="https://think-for-animals.vercel.app/logo.svg">
+<style>
+:root{--line:rgba(255,255,255,.16);--dim:#b3b3b3;--mute:#8a8a8a}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#fff;font:16px/1.8 Inter,"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+.w{max-width:860px;margin:0 auto;padding:0 24px}header{border-bottom:1px solid var(--line)}header .w{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:16px;padding-bottom:16px}
+a{color:#fff;text-underline-offset:4px}a:focus-visible,button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+button{background:none;border:1px solid var(--line);color:#fff;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer}button:hover{border-color:#fff}
+h1,h2{font-family:"Playfair Display","Noto Serif TC","PMingLiU",Georgia,serif;font-weight:700;text-wrap:balance}h1{font-size:clamp(32px,7vw,52px);line-height:1.25;margin:64px 0 16px}h2{font-size:23px;margin:0 0 10px}
+.lead{font-size:18px;color:var(--dim);margin:0 0 48px;max-width:38em}section{border-top:1px solid var(--line);padding:32px 0}p,li{color:var(--dim)}p{margin:0 0 10px}ul{margin:0;padding-left:1.2em}
+.st{border:1px solid var(--line);padding:18px 20px;margin-bottom:48px}.st b{color:#fff}.st p{margin:0}footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;padding:28px 0 56px}
+[lang=en] .zh,[lang=zh-Hant] .en{display:none}
+</style>
+</head>
+<body>
+<header><div class="w"><a href="../" id="home"><span class="zh">回到「為牠們想」</span><span class="en">Back to Think for Animals</span></a><button type="button" id="lg">EN / 繁中</button></div></header>
+<main class="w">
+<div class="zh">
+<h1>非人動物翻譯機</h1>
+<p class="lead">牠們一直在說話，只是用的不是我們的語言。這個工具依公開研究，推測叫聲與姿勢可能的意思，讓人先學會聽。</p>
+<div class="st"><p><b>目前狀態：</b>第一版，只能在製作者自己的電腦上執行，還沒有開放線上使用。程式碼已經公開。</p></div>
+<section><h2>聽牠、看牠</h2><p>分辨貓、狗、雞的叫聲，並依耳朵、尾巴和身體姿勢推測牠當下的狀態。把握不夠時，會直接回答「判斷不出來」。</p></section>
+<section><h2>回應牠</h2><p>選擇想表達的意思，工具會用聲音或動畫呈現，並配合那種動物聽得到的音域。</p></section>
+<section><h2>檢驗有沒有用</h2><p>用隨機對照記錄牠的反應，看看某個訊號對牠是不是真的有意義，而不是我們自己的想像。</p></section>
+<section><h2>要先說清楚的事</h2><ul><li>目前沒有技術能逐字翻譯動物的語言，這裡給的都是推測。</li><li>合成的聲音和動畫還沒有對真的動物測試過。</li><li>牠不吃、縮著、喘不過氣或怕碰時，請直接找獸醫。</li><li>不提供警告、求偶、求救的聲音，也請不要拿來引誘野外的動物。</li></ul></section>
+<section><h2>程式碼與出處</h2><p><a href="https://github.com/pandapanda6666/think-for-animals/tree/main/animal-translator">在 GitHub 查看</a>。每種訊號的證據強度與研究出處，都寫在 <a href="https://github.com/pandapanda6666/think-for-animals/blob/main/animal-translator/data/signals.json">signals.json</a>。</p></section>
+</div>
+<div class="en">
+<h1>Nonhuman Animal Translator</h1>
+<p class="lead">They have been speaking all along, just not in our language. This tool uses published research to suggest what calls and postures may mean, so that people can learn to listen first.</p>
+<div class="st"><p><b>Status:</b> first version. It runs only on its maker's own computer and is not open for online use yet. The code is public.</p></div>
+<section><h2>Hear them, see them</h2><p>It tells apart the calls of cats, dogs and chickens, and suggests how they may be feeling from ears, tail and posture. When it is not confident, it says that it cannot tell.</p></section>
+<section><h2>Answer them</h2><p>Choose what you want to express. The tool presents it as sound or animation, within the range that species can hear.</p></section>
+<section><h2>Check whether it works</h2><p>Randomised comparisons record their reactions, to see whether a signal means something to them and not only to us.</p></section>
+<section><h2>What to know first</h2><ul><li>No technology can translate animal language word for word. Everything here is an estimate.</li><li>The synthetic sounds and animations have not been tested with real animals.</li><li>If they stop eating, huddle, struggle to breathe or flinch from touch, go to a vet.</li><li>It offers no alarm, mating or distress calls. Please do not use it to lure wild animals.</li></ul></section>
+<section><h2>Code and sources</h2><p><a href="https://github.com/pandapanda6666/think-for-animals/tree/main/animal-translator">View on GitHub</a>. The strength of evidence and the source for each signal are listed in <a href="https://github.com/pandapanda6666/think-for-animals/blob/main/animal-translator/data/signals.json">signals.json</a>.</p></section>
+</div>
+</main>
+<footer><div class="w">&copy; 2026 為牠們想 Think from an animal's point of view</div></footer>
+<script>
+const h=document.documentElement,home=document.getElementById('home');
+function set(en){h.lang=en?'en':'zh-Hant';document.title=en?'Nonhuman Animal Translator | Think for Animals':'非人動物翻譯機｜為牠們想';home.href='../?lang='+(en?'en':'zh-TW')}
+set(/^en/i.test(new URLSearchParams(location.search).get('lang')||''));
+document.getElementById('lg').onclick=()=>set(h.lang!=='en');
+</script>
+</body>
+</html>

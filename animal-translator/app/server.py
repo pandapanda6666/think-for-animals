@@ -1,0 +1,292 @@
+"""非人動物翻譯機：本機伺服器。預設只聽 127.0.0.1;加 --lan 才開放同一個網路，並需要通行碼。"""
+import argparse, asyncio, hashlib, json, os, secrets, socket, sys, tempfile, threading, time, urllib.request, webbrowser
+from pathlib import Path
+os.environ.setdefault('OMP_NUM_THREADS', '2')
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import numpy as np
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+import audio_in as A, image_in as V, interpret as I, signals_out as S, trials as T
+
+CFG = dict(port=8791, allow_origins=[], allow_hosts=[])
+_f = Path(os.environ.get('ANIMAL_CONFIG') or A.ROOT / '伺服器設定.json')
+if _f.exists():
+    CFG.update(json.loads(_f.read_text(encoding='utf-8-sig')))
+PORT = CFG['port']
+MAX_UP = 60 * 1024 * 1024
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+REC = Path(os.environ.get('ANIMAL_RECORDS') or A.ROOT / 'records')
+store = T.Store(REC)
+
+
+def load_key():
+    f = REC / '通行碼.txt'
+    if not f.exists(): f.write_text(secrets.token_urlsafe(12), encoding='utf8')
+    return f.read_text(encoding='utf8').strip()
+
+
+TOKEN = None
+HOSTS = {'127.0.0.1', 'localhost', *CFG['allow_hosts']}
+gate = asyncio.Semaphore(1)                # 一次只算一件，留 CPU 給其他程式
+SPEAK = {s['id']: s for s in I.D['speak']}
+last_preview = [0.]
+
+
+LOCAL = {'127.0.0.1', 'localhost'}
+FWD = ('x-forwarded-for', 'x-forwarded-host', 'forwarded', 'x-real-ip', 'cf-connecting-ip', 'via')
+
+
+def need_key(req, host, origin):
+    """只有真正從這台電腦開的網頁免通行碼。
+    通道或代理轉進來的連線,來源 IP 也會是 127.0.0.1,所以不能只看 IP。"""
+    if CFG['allow_origins'] or CFG['allow_hosts']:
+        return True
+    return req.client.host != '127.0.0.1' or host not in LOCAL or any(h in req.headers for h in FWD)
+
+
+@app.middleware('http')
+async def guard(req: Request, nxt):
+    full = req.headers.get('host') or ''
+    host = full.rsplit(':', 1)[0]
+    if host not in HOSTS:
+        return JSONResponse({'detail': '網址不正確'}, 403)
+    o = req.headers.get('origin'); cross = bool(o) and o.split('://')[-1] != full
+    cors = {}
+    if cross:
+        if o not in CFG['allow_origins']:
+            return JSONResponse({'detail': '這個網站沒有被允許連到伺服器'}, 403)
+        cors = {'Access-Control-Allow-Origin': o, 'Vary': 'Origin', 'Access-Control-Allow-Headers': 'content-type,x-key',
+                'Access-Control-Allow-Methods': 'GET,POST', 'Access-Control-Max-Age': '600'}
+        if req.method == 'OPTIONS':
+            return Response(status_code=204, headers=cors)
+    if req.url.path.startswith('/api/') and need_key(req, host, o) and not (
+            TOKEN and secrets.compare_digest(req.headers.get('x-key', '').encode(), TOKEN.encode())):
+        await asyncio.sleep(.5)            # 拖慢亂猜通行碼的速度
+        return JSONResponse({'detail': '需要通行碼', 'key': True}, 401, cors)
+    r = await nxt(req); r.headers.update(cors); r.headers['Cache-Control'] = 'no-store'
+    return r
+
+
+async def saved(f: UploadFile):
+    ext = Path(f.filename or '').suffix.lower()[:6]
+    ext = ext if ext[1:].isalnum() else '.bin'
+    fd, p = tempfile.mkstemp(suffix=ext, dir=TMP); n = 0
+    with os.fdopen(fd, 'wb') as o:
+        while b := await f.read(1 << 20):
+            n += len(b)
+            if n > MAX_UP: break
+            o.write(b)
+    if n > MAX_UP:
+        os.unlink(p); raise HTTPException(413, '檔案超過 60 MB,請剪短一點')
+    return p
+
+
+async def work(fn, *a):
+    async with gate:
+        try:
+            return await asyncio.to_thread(fn, *a)
+        except HTTPException: raise
+        except ValueError as e: raise HTTPException(400, str(e))
+        except Exception as e:
+            print('錯誤', repr(e), flush=True); raise HTTPException(500, '分析時出錯，請換一個檔案試試')
+
+
+def need_species(s, auto=False):
+    if s not in I.D['species'] and not (auto and s == 'auto'): raise HTTPException(400, '請先選動物')
+    return s
+
+
+def animal_name(a):
+    a = (a or '').strip()[:30]
+    if not a: raise HTTPException(400, '請先幫牠填名字')
+    return a
+
+
+@app.get('/api/meta')
+def meta():
+    d = {k: I.D[k] for k in ('species', 'contexts', 'speak', 'looks')}
+    d['speak'] = [dict({k: v for k, v in s.items() if k not in ('keys', 'src')}, sources=I.cites(s['src'])) for s in d['speak']]
+    return dict(d, accuracy=I.accuracy(), limits=T.LIM, animals=sorted({(r['animal'], r['species']) for r in store.rows() if r.get('animal') and r.get('species')}))
+
+
+@app.post('/api/listen')
+async def listen(file: UploadFile = File(...), species: str = Form('auto'), context: str = Form('unknown'), animal: str = Form('')):
+    need_species(species, True); p = await saved(file)
+    try: r = I.listen(await work(A.analyse, p), species, context)
+    finally: os.unlink(p)
+    store.add('listen', animal=animal.strip()[:30], species=r.get('species') or species, title=r['title'], confidence=r['confidence'], context=context)
+    return r
+
+
+@app.post('/api/look')
+async def look(species: str = Form(...), picks: str = Form('{}'), animal: str = Form(''), file: UploadFile | None = File(None)):
+    need_species(species); auto = None
+    try: picks = json.loads(picks); assert isinstance(picks, dict)
+    except Exception: raise HTTPException(400, '勾選資料有誤')
+    if file is not None and file.filename:
+        p = await saved(file)
+        vid = (file.content_type or '').startswith('video') or Path(p).suffix in ('.mp4', '.mov', '.webm', '.mkv')
+        try: auto = await work(V.look_video if vid else V.look_image, p)
+        finally: os.unlink(p)
+    r = I.look(species, picks, auto)
+    if r['ok']: store.add('look', animal=animal.strip()[:30], species=species, title=r['title'], picks=picks)
+    return r
+
+
+def by_keyword(species, text):
+    best = [(sum(len(k) for k in s['keys'] if k in text), s['id']) for s in SPEAK.values() if s['species'] == species]
+    n, i = max(best); return i if n else None
+
+
+def by_llm(species, text):
+    opt = {s['id']: s['say'] for s in SPEAK.values() if s['species'] == species}
+    body = dict(model='qwen2.5:3b', stream=False, keep_alive=0, options=dict(temperature=0, num_ctx=1024, num_thread=2, num_predict=30),
+                format={'type': 'object', 'properties': {'id': {'type': 'string', 'enum': [*opt, 'none']}}, 'required': ['id']},
+                messages=[dict(role='system', content='把使用者想對動物說的話，對應到清單裡意思最接近的一項。都不接近就選 none。清單:' + json.dumps(opt, ensure_ascii=False)),
+                          dict(role='user', content=text)])
+    try:
+        q = urllib.request.Request('http://127.0.0.1:11434/api/chat', json.dumps(body).encode(), {'Content-Type': 'application/json'})
+        i = json.loads(json.load(urllib.request.urlopen(q, timeout=90))['message']['content'])['id']
+        return i if i in opt else None
+    except Exception as e:
+        print('Ollama 沒有回應', repr(e), flush=True); return None
+
+
+@app.post('/api/intent')
+async def intent(d: dict):
+    sp = need_species(d.get('species')); t = str(d.get('text', '')).strip()[:80]
+    if not t: raise HTTPException(400, '請先輸入想說的話')
+    i = by_keyword(sp, t); how = '關鍵字'
+    if not i: i, how = await work(by_llm, sp, t), '本機 AI'
+    return dict(id=i, how=how, text=None if i else '這句話目前沒有對應的動物訊號，沒辦法可靠地傳達。可以從下面選一個意思接近的。')
+
+
+def voice_file(a, sp): return REC / f'voice_{hashlib.sha1((sp + a).encode()).hexdigest()[:12]}.wav'
+
+
+@app.post('/api/voice')
+async def voice(file: UploadFile = File(...), animal: str = Form(...), species: str = Form(...)):
+    a = animal_name(animal); need_species(species); p = await saved(file)
+    def f():
+        x = A.decode(p, S.SR, 15); k = np.flatnonzero(np.abs(x) > max(.01, np.abs(x).max() * .06))
+        if not len(k) or np.abs(x).max() < .01: raise ValueError('沒錄到聲音，請再錄一次')
+        x = x[max(0, k[0] - 2000):k[-1] + 4000][:5 * S.SR]
+        voice_file(a, species).write_bytes(S.wav(S.shape(x.astype(float), species))); return len(x) / S.SR
+    try: n = await work(f)
+    finally: os.unlink(p)
+    return dict(seconds=round(n, 1))
+
+
+def sound(sig, animal, control):
+    v = None
+    if sig['sound'] == 'voice':
+        f = voice_file(animal, sig['species'])
+        if not f.exists(): raise HTTPException(400, '還沒有錄你的聲音，請先錄一段')
+        v = A.decode(f, S.SR)
+    return S.wav(S.render(sig['sound'], sig['species'], control, v))
+
+
+@app.get('/api/preview/{sid}')
+def preview(sid: str, animal: str = ''):
+    s = SPEAK.get(sid)
+    if not s or 'sound' not in s: raise HTTPException(404, '沒有這個聲音')
+    if time.time() - last_preview[0] < 5: raise HTTPException(429, '請等幾秒再試聽')
+    w = sound(s, animal.strip()[:30], False); last_preview[0] = time.time()
+    return Response(w, media_type='audio/wav')
+
+
+plock = threading.Lock()
+
+
+@app.post('/api/play')
+def play(d: dict):
+    a = animal_name(d.get('animal')); s = SPEAK.get(d.get('signal'))
+    if not s: raise HTTPException(400, '沒有這個訊號')
+    if not d.get('mine'): raise HTTPException(400, '只能用在你照顧的動物，請勿用來引誘野外或別人的動物')
+    if s.get('need_food') and not d.get('food'): raise HTTPException(400, '這個訊號說的是「有食物」，請先準備好真的食物')
+    with plock:
+        b = store.blocked(a, s['id'])
+        if b: raise HTTPException(429, b)
+        arm = store.arm(a, s['id']) if d.get('trial') else 'signal'
+        w = sound(s, a, arm == 'control') if 'sound' in s else None
+        e = store.add('play', animal=a, species=s['species'], signal=s['id'], trial=bool(d.get('trial')), arm=arm)
+    for k in [k for k, v in store.pending.items() if time.time() - v['t'] > 900]: store.pending.pop(k)
+    store.pending[e['id']] = dict(t=time.time(), wav=w, e=e)
+    return dict(play=e['id'], audio=f"/api/media/{e['id']}" if w else None, visual=s.get('visual'), m=int(arm == 'signal'))\
+        if s.get('visual') else dict(play=e['id'], audio=f"/api/media/{e['id']}")
+
+
+@app.get('/api/media/{pid}')
+def media(pid: str):
+    q = store.pending.get(pid)
+    if not q or not q['wav']: raise HTTPException(404, '聲音已過期')
+    return Response(q['wav'], media_type='audio/wav')
+
+
+@app.post('/api/reaction')
+def reaction(d: dict):
+    q = store.pending.pop(str(d.get('play')), None)
+    if not q: raise HTTPException(400, '找不到這次播放，可能已超過 15 分鐘')
+    try: b, c = (min(3, max(0, int(d[k]))) for k in ('before', 'after'))
+    except Exception: raise HTTPException(400, '請選播放前和播放後的反應')
+    e = q['e']
+    store.add('reaction', play=e['id'], animal=e['animal'], species=e['species'], signal=e['signal'], before=b, after=c, fear=bool(d.get('fear')), note=str(d.get('note', ''))[:200])
+    # 試驗模式回報後也不說這次是真是假，避免影響下一次評分
+    return dict(ok=True, text='已記下。牠害怕或躲開，這個訊號先停 24 小時。' if d.get('fear') else '已記下。',
+                result=store.result(e['animal'], e['signal']) if e['trial'] else None)
+
+
+@app.get('/api/results')
+def results(animal: str):
+    R = [r for r in store.rows() if r.get('animal') == animal]
+    sig = list(dict.fromkeys(r['signal'] for r in R if r['kind'] == 'play' and r.get('trial')))
+    say = {k: v['say'] for k, v in SPEAK.items()}; rx = {r['play']: r for r in R if r['kind'] == 'reaction'}
+    log = []
+    for r in reversed(R[-60:]):
+        if r['kind'] == 'play':
+            q = rx.get(r['id']); log.append(dict(when=r['when'], what='對牠說:' + say[r['signal']] + ('(對照試驗)' if r.get('trial') else ''),
+                                                 note=f"反應 {q['before']} → {q['after']}" + (',害怕' if q['fear'] else '') if q else '沒有記反應'))
+        elif r['kind'] != 'reaction': log.append(dict(when=r['when'], what=('聽:' if r['kind'] == 'listen' else '看:') + r['title'], note=''))
+    return dict(trials=[dict(store.result(animal, s), signal=s, say=say[s]) for s in sig], log=log[:40])
+
+
+@app.get('/')
+def index(): return FileResponse(A.ROOT / 'web' / 'index.html')
+
+
+@app.get('/api/ping')
+def ping(): return dict(ok=True, name='animal-translator')
+
+
+app.mount('/', StaticFiles(directory=A.ROOT / 'web'), name='web')
+
+
+def running():
+    try: return urllib.request.urlopen(f'http://127.0.0.1:{PORT}/', timeout=2).status == 200
+    except Exception: return False
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(); ap.add_argument('--lan', action='store_true'); ap.add_argument('--open', action='store_true'); ap.add_argument('--port', type=int, default=PORT)
+    a = ap.parse_args(); PORT = a.port; url = f'http://127.0.0.1:{PORT}/'
+    if running():
+        print('已經在執行:', url); a.open and webbrowser.open(url); sys.exit()
+    TMP = tempfile.mkdtemp(prefix='animal_', dir='E:/claude-temp/animal-translator' if os.path.isdir('E:/claude-temp/animal-translator') else None)
+    if os.name == 'nt':                    # 降低優先權，讓給遊戲或其他程式
+        import ctypes; k = ctypes.windll.kernel32; k.GetCurrentProcess.restype = ctypes.c_void_p; k.SetPriorityClass(ctypes.c_void_p(k.GetCurrentProcess()), 0x4000)
+    if a.lan or CFG['allow_origins'] or CFG['allow_hosts']:
+        TOKEN = load_key(); print('通行碼:', TOKEN)
+    if a.lan:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(('192.0.2.1', 9)); ip = s.getsockname()[0]      # 不會送出資料，只問出本機位址
+        HOSTS.add(ip); print(f'\n手機連同一個 Wi-Fi,打開:\n  http://{ip}:{PORT}/#k={TOKEN}\n')
+    threading.Thread(target=lambda: A.vector(np.random.default_rng(0).standard_normal(8000).astype(np.float32)), daemon=True).start()
+    if a.open: threading.Timer(2, webbrowser.open, (url,)).start()
+    print('非人動物翻譯機:', url, '\n關掉這個視窗就會停止。', flush=True)
+    import uvicorn
+    try: uvicorn.run(app, host='0.0.0.0' if a.lan else '127.0.0.1', port=PORT, log_level='warning')
+    finally:
+        import shutil; shutil.rmtree(TMP, ignore_errors=True)
+else:
+    TMP = tempfile.gettempdir()
