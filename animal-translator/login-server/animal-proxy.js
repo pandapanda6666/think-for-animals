@@ -12,6 +12,7 @@ module.exports = function ({ getSessionUsername, isAdminUser, isBanned, isLocal 
     const c = spawn(py, [...args, f], { cwd: dir, detached: true, stdio: 'ignore', windowsHide: true });
     c.on('error', (e) => console.error('[動物翻譯機] 啟動失敗', e.message)); c.unref();
   }
+  setTimeout(start, 3000).unref();      // 跟著登入伺服器一起開，第一次用不必等(已經在執行時它會自己結束)
   return (req, res) => {
     const o = req.headers.origin, cors = { Vary: 'Origin', 'Cache-Control': 'no-store' };
     if (SITES.has(o)) Object.assign(cors, { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'content-type,x-session-token,x-key,ngrok-skip-browser-warning', 'Access-Control-Allow-Methods': 'GET,POST', 'Access-Control-Max-Age': '600' });
